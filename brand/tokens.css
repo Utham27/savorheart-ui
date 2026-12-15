@@ -1,0 +1,487 @@
+/*!
+ * SavorHeart API Flagship UI (https://www.savorheart.com)
+ * Copyright (C) 2026 SavorHeart / Utham27
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * Original authorship & live reference: https://www.savorheart.com
+ */
+/* 全站设计 token（视觉重构 v4：「澄明 · 旗舰版 CLARITY FLAGSHIP」）。
+ * 所有页面（首页、控制台 SPA、智商检测、画布入口）共用本变量表。
+ *
+ * 两个开关挂在 <html> 上，由 /brand/theme.js 同步：
+ *   夜间模式：class="dark"
+ *   配色方案：
+ *     data-palette="default"  澄明（温润象牙瓷白 + 墨黑雕塑按钮 + 静谧钴蓝 / 夜间月曜深黑）
+ *     data-palette="gemini"   Gemini 彩（冷光星云瓷白 + 蓝紫粉绿四色星辉极光）
+ *     data-palette="claude"   Claude 橙（典藏暖宣纸 + 陶土橙 + 经典衬线韵律）
+ */
+:root {
+  --font-sans: "SF Pro Text", "PingFang SC", "HarmonyOS Sans SC", "Segoe UI Variable Text", -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans GB", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", sans-serif;
+  --font-display: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, "Songti SC", "Noto Serif CJK SC", "Source Han Serif SC", "STSong", "SimSun", serif;
+  --font-serif: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, "Songti SC", "Noto Serif CJK SC", "Source Han Serif SC", "STSong", "SimSun", serif;
+  --font-mono: "SF Mono", "JetBrains Mono", "Cascadia Mono", ui-monospace, Menlo, Consolas, "PingFang SC", "Microsoft YaHei", monospace;
+  --display-weight: 500;
+  --display-tracking: -.022em;
+
+  --radius-xs: 6px;
+  --radius-sm: 12px;
+  --radius: 20px;
+  --radius-lg: 24px;
+  --radius-xl: 28px;
+  --radius-full: 999px;
+
+  --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 20px;
+  --sp-6: 24px; --sp-7: 32px; --sp-8: 40px; --sp-9: 56px; --sp-10: 84px;
+
+  --fs-xs: 12.5px; --fs-sm: 13.5px; --fs-md: 14.5px; --fs-lg: 16px;
+  --fs-xl: 20px; --fs-2xl: 24px; --fs-3xl: 32px; --fs-4xl: 46px;
+
+  --h-xs: 26px; --h-sm: 32px; --h-md: 38px; --h-lg: 46px;
+
+  --dur-1: .12s; --dur-2: .2s; --dur-3: .32s; --dur-4: .56s;
+  --ease: cubic-bezier(.2, .8, .2, 1);
+  --ease-out: cubic-bezier(.16, 1, .3, 1);
+  --ease-in-out: cubic-bezier(.65, 0, .35, 1);
+  --spring: cubic-bezier(.34, 1.32, .5, 1);
+
+  /* 代码块：全主题沉稳深黑终端 */
+  --code-bg: #0b0e16;
+  --code-ink: #e8ecf8;
+  --code-dim: #7f88a2;
+  --code-line: rgba(255, 255, 255, .085);
+  --code-k: #9ec0ff;
+  --code-s: #7ee2b8;
+  --code-f: #b9a6ff;
+  --code-v: #f6c97a;
+
+  /* ===== 主题一：澄明（默认）· 日间（晨瓷白 × 墨黑 × 深海钴蓝） ===== */
+  --bg: #faf9f6;
+  --bg-2: #f3f1ec;
+  --surface: #ffffff;
+  --surface-2: #f5f3ee;
+  --surface-3: #eae7df;
+  --border: rgba(18, 20, 26, .085);
+  --border-2: rgba(18, 20, 26, .16);
+  --text: #12141a;
+  --text-2: #4b5160;
+  --text-3: #6c7282;
+  --primary: #2451e6;
+  --primary-2: #0ea5a0;
+  --primary-strong: #1b42c7;
+  --primary-text: #1e46cc;
+  --primary-ink: #ffffff;
+  --primary-soft: rgba(36, 81, 230, .085);
+  --primary-soft-2: rgba(36, 81, 230, .155);
+  --glow: rgba(36, 81, 230, .24);
+  --grad: linear-gradient(115deg, #12141a 0%, #2451e6 58%, #0f8a78 100%);
+  --btn-bg: #12141a;
+  --btn-bg-hover: #252936;
+  --ok: #0f8a5e;
+  --warn: #b4690e;
+  --bad: #c93338;
+  --info: #2451e6;
+  --ok-soft: rgba(15, 138, 94, .10);
+  --warn-soft: rgba(180, 105, 14, .11);
+  --bad-soft: rgba(201, 51, 56, .095);
+  --info-soft: rgba(36, 81, 230, .095);
+
+  --mode-token-bg: rgba(36, 81, 230, .085);
+  --mode-token-ink: #1e46cc;
+  --mode-call-bg: rgba(15, 138, 94, .10);
+  --mode-call-ink: #0c744f;
+  --mode-media-bg: rgba(14, 135, 145, .10);
+  --mode-media-ink: #0c6c75;
+  --mode-warn-bg: rgba(180, 105, 14, .11);
+  --mode-warn-ink: #99580a;
+
+  --surface-tint: linear-gradient(180deg, rgba(255, 255, 255, .75), rgba(255, 255, 255, 0));
+  --card-hover-border: rgba(36, 81, 230, .34);
+  --bezel: rgba(18, 20, 26, .042);
+  --orb-glass: rgba(255, 255, 255, .88);
+  --stage-bg: radial-gradient(62% 68% at 50% 48%, rgba(84, 124, 255, .10), rgba(242, 194, 156, .09) 48%, #f7f5f0 100%);
+  --hero-glow-1: rgba(94, 132, 255, .14);
+  --hero-glow-2: rgba(244, 192, 152, .18);
+  --hero-glow-3: rgba(108, 212, 226, .14);
+  --arc-1: rgba(36, 81, 230, .14);
+  --arc-2: rgba(18, 20, 26, .065);
+  --glass: rgba(250, 249, 246, .84);
+  --scrim: rgba(14, 16, 24, .42);
+  --edge: inset 0 1px 0 rgba(255, 255, 255, .88);
+  --shadow-xs: 0 1px 2px rgba(15, 18, 28, .04);
+  --shadow-sm: 0 1px 2px rgba(15, 18, 28, .035), 0 6px 16px -6px rgba(15, 18, 28, .07);
+  --shadow: 0 1px 2px rgba(15, 18, 28, .03), 0 14px 34px -14px rgba(15, 18, 28, .09), 0 24px 48px -28px rgba(15, 18, 28, .12);
+  --shadow-lg: 0 2px 6px rgba(15, 18, 28, .04), 0 24px 60px -20px rgba(15, 18, 28, .13);
+  --shadow-xl: 0 4px 10px rgba(15, 18, 28, .05), 0 36px 84px -26px rgba(15, 18, 28, .18);
+  color-scheme: light;
+}
+
+/* ===== 主题一：澄明（默认）· 夜间（静谧月曜 × 月光白按钮 × 冰蓝） ===== */
+:root.dark {
+  --bg: #090b10;
+  --bg-2: #0f121b;
+  --surface: #121621;
+  --surface-2: #181d2c;
+  --surface-3: #21273b;
+  --border: rgba(255, 255, 255, .085);
+  --border-2: rgba(255, 255, 255, .16);
+  --text: #f3f4f8;
+  --text-2: #adb4c7;
+  --text-3: #7f879e;
+  --primary: #7da4ff;
+  --primary-2: #34d399;
+  --primary-strong: #96b6ff;
+  --primary-text: #8eb2ff;
+  --primary-ink: #090b10;
+  --primary-soft: rgba(125, 164, 255, .14);
+  --primary-soft-2: rgba(125, 164, 255, .23);
+  --glow: rgba(125, 164, 255, .30);
+  --grad: linear-gradient(115deg, #f3f4f8 0%, #8eb2ff 54%, #52e0c4 100%);
+  --btn-bg: #f3f4f8;
+  --btn-bg-hover: #ffffff;
+  --ok: #34d399;
+  --warn: #f0b254;
+  --bad: #ff7676;
+  --info: #7da4ff;
+  --ok-soft: rgba(52, 211, 153, .13);
+  --warn-soft: rgba(240, 178, 84, .14);
+  --bad-soft: rgba(255, 118, 118, .14);
+  --info-soft: rgba(125, 164, 255, .14);
+
+  --mode-token-bg: rgba(125, 164, 255, .15);
+  --mode-token-ink: #a9c4ff;
+  --mode-call-bg: rgba(52, 211, 153, .14);
+  --mode-call-ink: #6ee7b7;
+  --mode-media-bg: rgba(56, 189, 248, .15);
+  --mode-media-ink: #7dd3fc;
+  --mode-warn-bg: rgba(240, 178, 84, .15);
+  --mode-warn-ink: #f8cf86;
+
+  --surface-tint: radial-gradient(120% 90% at 50% 0%, rgba(125, 164, 255, .07), transparent 68%);
+  --card-hover-border: rgba(125, 164, 255, .42);
+  --bezel: rgba(255, 255, 255, .045);
+  --orb-glass: rgba(18, 22, 34, .86);
+  --stage-bg: radial-gradient(60% 66% at 50% 48%, rgba(86, 132, 255, .17), rgba(132, 92, 255, .08) 48%, #0b0e16 100%);
+  --hero-glow-1: rgba(96, 140, 255, .20);
+  --hero-glow-2: rgba(168, 132, 255, .13);
+  --hero-glow-3: rgba(64, 214, 206, .12);
+  --arc-1: rgba(145, 182, 255, .20);
+  --arc-2: rgba(255, 255, 255, .07);
+  --glass: rgba(9, 11, 16, .82);
+  --scrim: rgba(0, 0, 0, .64);
+  --edge: inset 0 1px 0 rgba(255, 255, 255, .06);
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, .44);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, .42), 0 6px 16px -6px rgba(0, 0, 0, .58);
+  --shadow: 0 1px 2px rgba(0, 0, 0, .38), 0 14px 34px -14px rgba(0, 0, 0, .74);
+  --shadow-lg: 0 2px 6px rgba(0, 0, 0, .38), 0 26px 64px -20px rgba(0, 0, 0, .86);
+  --shadow-xl: 0 4px 12px rgba(0, 0, 0, .42), 0 40px 92px -26px rgba(0, 0, 0, .92);
+  color-scheme: dark;
+}
+
+/* ===== 主题二：Gemini 彩 · 日间（冷光星瓷 × 蓝紫粉绿四色星辉） ===== */
+:root[data-palette="gemini"] {
+  --font-display: "SF Pro Display", "Segoe UI Variable Display", "PingFang SC", "HarmonyOS Sans SC", "Microsoft YaHei UI", sans-serif;
+  --display-weight: 680;
+  --display-tracking: -.03em;
+
+  --bg: #f6f8fd;
+  --bg-2: #edf1fb;
+  --surface: #ffffff;
+  --surface-2: #f2f5fc;
+  --surface-3: #e5ebf8;
+  --border: rgba(34, 58, 128, .09);
+  --border-2: rgba(34, 58, 128, .17);
+  --text: #111524;
+  --text-2: #444d68;
+  --text-3: #667190;
+  --primary: #3b71f6;
+  --primary-2: #a855f7;
+  --primary-strong: #275ce0;
+  --primary-text: #2558d6;
+  --primary-ink: #ffffff;
+  --primary-soft: rgba(59, 113, 246, .095);
+  --primary-soft-2: rgba(139, 92, 246, .16);
+  --glow: rgba(91, 118, 247, .32);
+  --grad: linear-gradient(108deg, #1a73e8 0%, #7b61ff 36%, #d95b96 70%, #f08a4b 100%);
+  --btn-bg: linear-gradient(112deg, #1a73e8 0%, #6d5ce8 52%, #c95296 100%);
+  --btn-bg-hover: linear-gradient(112deg, #1562ca 0%, #5b4ad6 52%, #b64184 100%);
+  --ok: #138a56;
+  --warn: #c46e0a;
+  --bad: #d63848;
+  --info: #1a73e8;
+  --ok-soft: rgba(19, 138, 86, .10);
+  --warn-soft: rgba(196, 110, 10, .11);
+  --bad-soft: rgba(214, 56, 72, .095);
+  --info-soft: rgba(26, 115, 232, .10);
+
+  --mode-token-bg: rgba(59, 113, 246, .10);
+  --mode-token-ink: #1e54cf;
+  --mode-call-bg: rgba(19, 138, 86, .105);
+  --mode-call-ink: #0f7346;
+  --mode-media-bg: rgba(155, 89, 224, .11);
+  --mode-media-ink: #7939bd;
+  --mode-warn-bg: rgba(217, 101, 112, .115);
+  --mode-warn-ink: #b53f4b;
+
+  --surface-tint: linear-gradient(135deg, rgba(66, 133, 244, .05), rgba(155, 114, 203, .04) 55%, rgba(217, 101, 112, .03));
+  --card-hover-border: rgba(109, 92, 232, .38);
+  --bezel: linear-gradient(135deg, rgba(66, 133, 244, .10), rgba(155, 114, 203, .10), rgba(217, 101, 112, .09));
+  --orb-glass: rgba(255, 255, 255, .88);
+  --stage-bg: radial-gradient(54% 62% at 32% 38%, rgba(66, 133, 244, .14), transparent 64%),
+              radial-gradient(50% 56% at 72% 62%, rgba(217, 101, 112, .13), transparent 64%),
+              radial-gradient(50% 56% at 54% 26%, rgba(155, 114, 203, .12), transparent 65%), #f5f7fd;
+  --hero-glow-1: rgba(66, 133, 244, .18);
+  --hero-glow-2: rgba(155, 114, 203, .17);
+  --hero-glow-3: rgba(217, 101, 112, .15);
+  --arc-1: rgba(91, 118, 247, .22);
+  --arc-2: rgba(217, 101, 112, .14);
+  --glass: rgba(246, 248, 253, .84);
+  --edge: inset 0 1px 0 rgba(255, 255, 255, .90);
+}
+
+/* ===== 主题二：Gemini 彩 · 夜间（星云深蓝 × 四色星辉极光） ===== */
+:root.dark[data-palette="gemini"] {
+  --bg: #070a13;
+  --bg-2: #0c1120;
+  --surface: #101627;
+  --surface-2: #161e34;
+  --surface-3: #1e2845;
+  --border: rgba(138, 168, 255, .12);
+  --border-2: rgba(158, 178, 255, .22);
+  --text: #f3f6ff;
+  --text-2: #b4bed8;
+  --text-3: #8390b2;
+  --primary: #6ea8ff;
+  --primary-2: #c084fc;
+  --primary-strong: #8bbaff;
+  --primary-text: #8bbaff;
+  --primary-ink: #ffffff;
+  --primary-soft: rgba(110, 168, 255, .16);
+  --primary-soft-2: rgba(192, 132, 252, .24);
+  --glow: rgba(120, 146, 255, .42);
+  --grad: linear-gradient(108deg, #60a5fa 0%, #a78bfa 38%, #f472b6 74%, #34d399 100%);
+  --btn-bg: linear-gradient(112deg, #3b82f6 0%, #8b5cf6 52%, #ec4899 100%);
+  --btn-bg-hover: linear-gradient(112deg, #5294ff 0%, #9b70ff 52%, #f462ab 100%);
+  --ok: #34d399;
+  --warn: #fbbf24;
+  --bad: #fb7185;
+  --info: #60a5fa;
+  --ok-soft: rgba(52, 211, 153, .14);
+  --warn-soft: rgba(251, 191, 36, .14);
+  --bad-soft: rgba(251, 113, 133, .14);
+  --info-soft: rgba(96, 165, 250, .14);
+
+  --mode-token-bg: rgba(96, 165, 250, .16);
+  --mode-token-ink: #93c5fd;
+  --mode-call-bg: rgba(52, 211, 153, .15);
+  --mode-call-ink: #6ee7b7;
+  --mode-media-bg: rgba(167, 139, 250, .17);
+  --mode-media-ink: #c4b5fd;
+  --mode-warn-bg: rgba(244, 114, 182, .16);
+  --mode-warn-ink: #f9a8d4;
+
+  --surface-tint: linear-gradient(135deg, rgba(96, 165, 250, .09), rgba(167, 139, 250, .06) 55%, rgba(244, 114, 182, .05));
+  --card-hover-border: rgba(167, 139, 250, .48);
+  --bezel: linear-gradient(135deg, rgba(96, 165, 250, .14), rgba(167, 139, 250, .12), rgba(244, 114, 182, .10));
+  --orb-glass: rgba(16, 22, 39, .86);
+  --stage-bg: radial-gradient(52% 60% at 30% 35%, rgba(66, 133, 244, .22), transparent 64%),
+              radial-gradient(48% 55% at 72% 64%, rgba(217, 101, 112, .16), transparent 64%),
+              radial-gradient(48% 55% at 54% 28%, rgba(155, 114, 203, .16), transparent 64%), #080c18;
+  --hero-glow-1: rgba(66, 133, 244, .24);
+  --hero-glow-2: rgba(167, 139, 250, .20);
+  --hero-glow-3: rgba(244, 114, 182, .16);
+  --arc-1: rgba(125, 164, 255, .28);
+  --arc-2: rgba(244, 114, 182, .16);
+  --glass: rgba(7, 10, 19, .82);
+  --edge: inset 0 1px 0 rgba(180, 200, 255, .08);
+}
+
+/* ===== 主题三：Claude 橙 · 日间（典藏暖宣纸 × 陶土橙 × 经典衬线） ===== */
+:root[data-palette="claude"] {
+  --font-display: var(--font-serif);
+  --display-weight: 500;
+  --display-tracking: -.016em;
+  --code-bg: #191815;
+  --code-ink: #efeae0;
+  --code-dim: #948f83;
+  --code-line: rgba(255, 250, 240, .09);
+  --code-k: #ea9471;
+  --code-s: #abc990;
+  --code-f: #ebc292;
+  --code-v: #91badb;
+
+  --bg: #faf8f3;
+  --bg-2: #f2eee5;
+  --surface: #fffefb;
+  --surface-2: #f5f1e8;
+  --surface-3: #eae4d6;
+  --border: rgba(42, 34, 24, .095);
+  --border-2: rgba(42, 34, 24, .18);
+  --text: #181713;
+  --text-2: #49453c;
+  --text-3: #706b60;
+  --primary: #d97757;
+  --primary-2: #e3a27a;
+  --primary-strong: #bf5c3b;
+  --primary-text: #ae4b2a;
+  --primary-ink: #ffffff;
+  --primary-soft: rgba(217, 119, 87, .11);
+  --primary-soft-2: rgba(217, 119, 87, .19);
+  --glow: rgba(217, 119, 87, .28);
+  --grad: linear-gradient(115deg, #a84727 0%, #d97757 52%, #e6a67d 100%);
+  --btn-bg: linear-gradient(180deg, #dc7c5c 0%, #c6603e 100%);
+  --btn-bg-hover: linear-gradient(180deg, #cf6c4c 0%, #b85332 100%);
+  --ok: #387a38;
+  --warn: #aa6e0c;
+  --bad: #bc3d28;
+  --info: #376b9e;
+  --ok-soft: rgba(56, 122, 56, .11);
+  --warn-soft: rgba(170, 110, 12, .12);
+  --bad-soft: rgba(188, 61, 40, .095);
+  --info-soft: rgba(55, 107, 158, .11);
+
+  --mode-token-bg: rgba(217, 119, 87, .12);
+  --mode-token-ink: #a24323;
+  --mode-call-bg: rgba(56, 122, 56, .115);
+  --mode-call-ink: #2b642b;
+  --mode-media-bg: rgba(55, 107, 158, .115);
+  --mode-media-ink: #285684;
+  --mode-warn-bg: rgba(170, 110, 12, .13);
+  --mode-warn-ink: #8c5a06;
+
+  --surface-tint: radial-gradient(120% 90% at 50% 0%, rgba(217, 119, 87, .065), transparent 68%);
+  --card-hover-border: rgba(217, 119, 87, .42);
+  --bezel: rgba(64, 46, 26, .055);
+  --orb-glass: rgba(255, 254, 251, .90);
+  --stage-bg: radial-gradient(60% 65% at 50% 48%, rgba(217, 119, 87, .13), rgba(235, 188, 138, .10) 50%, #f6f2e8 100%);
+  --hero-glow-1: rgba(217, 119, 87, .16);
+  --hero-glow-2: rgba(238, 196, 146, .20);
+  --hero-glow-3: rgba(196, 138, 96, .12);
+  --arc-1: rgba(201, 100, 66, .20);
+  --arc-2: rgba(42, 34, 24, .08);
+  --glass: rgba(250, 248, 243, .86);
+  --scrim: rgba(36, 28, 18, .42);
+  --edge: inset 0 1px 0 rgba(255, 255, 255, .88);
+  --shadow-xs: 0 1px 2px rgba(64, 44, 20, .05);
+  --shadow-sm: 0 1px 2px rgba(64, 44, 20, .045), 0 6px 16px -6px rgba(64, 44, 20, .08);
+  --shadow: 0 1px 2px rgba(64, 44, 20, .04), 0 14px 32px -14px rgba(64, 44, 20, .11);
+  --shadow-lg: 0 2px 6px rgba(64, 44, 20, .04), 0 24px 60px -20px rgba(64, 44, 20, .14);
+  --shadow-xl: 0 4px 10px rgba(64, 44, 20, .05), 0 36px 84px -26px rgba(64, 44, 20, .20);
+}
+
+/* ===== 主题三：Claude 橙 · 夜间（暖曜炭黑 × 暖陶土橙） ===== */
+:root.dark[data-palette="claude"] {
+  --bg: #151412;
+  --bg-2: #1c1a17;
+  --surface: #23211d;
+  --surface-2: #2b2924;
+  --surface-3: #36332d;
+  --border: rgba(246, 238, 224, .09);
+  --border-2: rgba(246, 238, 224, .18);
+  --text: #f5f2ea;
+  --text-2: #c6c1b5;
+  --text-3: #999487;
+  --primary: #e48a6b;
+  --primary-2: #f1bc98;
+  --primary-strong: #ee9e82;
+  --primary-text: #f0a287;
+  --primary-ink: #191613;
+  --primary-soft: rgba(228, 138, 107, .155);
+  --primary-soft-2: rgba(228, 138, 107, .245);
+  --glow: rgba(228, 138, 107, .34);
+  --grad: linear-gradient(115deg, #d97757 0%, #e79678 52%, #f4c8a6 100%);
+  --btn-bg: linear-gradient(180deg, #e89476 0%, #d97757 100%);
+  --btn-bg-hover: linear-gradient(180deg, #efa388 0%, #e18464 100%);
+  --ok: #88c472;
+  --warn: #e5b252;
+  --bad: #f07e66;
+  --info: #88b6df;
+  --ok-soft: rgba(136, 196, 114, .14);
+  --warn-soft: rgba(229, 178, 82, .14);
+  --bad-soft: rgba(240, 126, 102, .14);
+  --info-soft: rgba(136, 182, 223, .14);
+
+  --mode-token-bg: rgba(228, 138, 107, .17);
+  --mode-token-ink: #f4b7a0;
+  --mode-call-bg: rgba(136, 196, 114, .155);
+  --mode-call-ink: #a8da95;
+  --mode-media-bg: rgba(136, 182, 223, .16);
+  --mode-media-ink: #afd0ee;
+  --mode-warn-bg: rgba(229, 178, 82, .16);
+  --mode-warn-ink: #f2cb85;
+
+  --surface-tint: radial-gradient(120% 90% at 50% 0%, rgba(228, 138, 107, .09), transparent 70%);
+  --card-hover-border: rgba(228, 138, 107, .46);
+  --bezel: rgba(246, 238, 224, .05);
+  --orb-glass: rgba(35, 33, 29, .88);
+  --stage-bg: radial-gradient(60% 66% at 50% 48%, rgba(228, 138, 107, .17), rgba(241, 188, 152, .07) 48%, #161512 100%);
+  --hero-glow-1: rgba(228, 138, 107, .20);
+  --hero-glow-2: rgba(241, 188, 152, .12);
+  --hero-glow-3: rgba(196, 120, 86, .12);
+  --arc-1: rgba(228, 138, 107, .25);
+  --arc-2: rgba(246, 238, 224, .08);
+  --glass: rgba(21, 20, 18, .84);
+  --scrim: rgba(8, 7, 5, .64);
+  --edge: inset 0 1px 0 rgba(255, 248, 235, .06);
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, .38);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, .36), 0 6px 16px -6px rgba(0, 0, 0, .48);
+  --shadow: 0 1px 2px rgba(0, 0, 0, .32), 0 14px 34px -14px rgba(0, 0, 0, .64);
+  --shadow-lg: 0 2px 6px rgba(0, 0, 0, .34), 0 26px 64px -20px rgba(0, 0, 0, .74);
+  --shadow-xl: 0 4px 12px rgba(0, 0, 0, .38), 0 40px 92px -26px rgba(0, 0, 0, .86);
+}
+
+/* 切换主题时平滑过渡 */
+:root.theme-anim, :root.theme-anim * {
+  transition: background-color .3s var(--ease), border-color .3s var(--ease), color .3s var(--ease), fill .3s var(--ease) !important;
+}
+
+/* ===== 主题切换器（首页、智商页、控制台顶栏共用；DOM 由 theme.js 的 Brand.mountSwitch 生成）===== */
+.brand-switch {
+  display: inline-flex; align-items: center; gap: 2px; height: 36px; padding: 3px;
+  border: 1px solid var(--border); border-radius: 999px; background: var(--surface);
+  box-shadow: var(--shadow-xs), var(--edge); flex: none;
+}
+.brand-switch button {
+  position: relative; width: 28px; height: 28px; border-radius: 999px; border: 0;
+  background: transparent; color: var(--text-2); cursor: pointer; display: grid; place-items: center; padding: 0;
+  transition: color var(--dur-2), background-color var(--dur-2), transform var(--dur-1);
+  -webkit-tap-highlight-color: transparent;
+}
+.brand-switch button:hover { color: var(--text); background: var(--surface-2); }
+.brand-switch button:active { transform: scale(.9); }
+.brand-switch button:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+.brand-switch button svg { width: 16px; height: 16px; display: block; }
+.brand-switch [data-act="mode"] { margin-right: 5px; }
+.brand-switch [data-act="mode"]::after { content: ""; position: absolute; right: -4px; top: 6px; bottom: 6px; width: 1px; background: var(--border); }
+.brand-switch [data-act="mode"] svg { grid-area: 1 / 1; transition: transform .5s var(--spring), opacity .25s var(--ease); }
+.brand-switch .ic-sun { opacity: 0; transform: rotate(-90deg) scale(.4); }
+.brand-switch .ic-moon { opacity: 1; transform: none; }
+:root.dark .brand-switch .ic-sun { opacity: 1; transform: none; }
+:root.dark .brand-switch .ic-moon { opacity: 0; transform: rotate(90deg) scale(.4); }
+.brand-switch .sw { position: relative; width: 16px; height: 16px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .12); transition: transform .3s var(--spring); }
+.brand-switch .sw::after { content: ""; position: absolute; inset: -4px; border-radius: 50%; border: 1.5px solid var(--primary); opacity: 0; transform: scale(.7); transition: opacity var(--dur-2), transform .35s var(--spring); }
+.brand-switch .sw.default { background: linear-gradient(135deg, #14161e 0%, #2451e6 100%); }
+.brand-switch .sw.gemini { background: conic-gradient(from 135deg, #4285f4, #9b72cb, #d96570, #34a853, #4285f4); }
+.brand-switch .sw.claude { background: linear-gradient(135deg, #b85230 10%, #e5ad84 90%); }
+.brand-switch button[aria-pressed="true"] .sw { transform: scale(.82); }
+.brand-switch button[aria-pressed="true"] .sw::after { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) {
+  .brand-switch button, .brand-switch svg, .brand-switch .sw, .brand-switch .sw::after { transition: none !important; }
+}
+
+/* 语言切换按钮 <sh-lang> */
+sh-lang { display: inline-flex; flex: none; }
+.sh-lang-btn {
+  display: inline-flex; align-items: center; gap: 5px; height: 36px; padding: 0 12px 0 10px;
+  border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--text-2);
+  box-shadow: var(--shadow-xs), var(--edge); font: 600 12.5px/1 var(--font-sans, inherit);
+  cursor: pointer; white-space: nowrap;
+  transition: color var(--dur-2), background-color var(--dur-2), border-color var(--dur-2);
+  -webkit-tap-highlight-color: transparent;
+}
+.sh-lang-btn:hover { color: var(--text); background: var(--surface-2); border-color: var(--border-2); }
+.sh-lang-btn:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+.sh-lang-btn svg { display: block; flex: none; }

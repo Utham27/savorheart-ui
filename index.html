@@ -1,0 +1,392 @@
+<!doctype html>
+<!--
+  SavorHeart API Flagship Homepage UI (https://www.savorheart.com)
+  Copyright (C) 2026 SavorHeart / Utham27
+  Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0).
+  See LICENSE and NOTICE in this repository for full terms.
+-->
+<html lang="zh-CN" data-palette="default">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>赏心 API · SavorHeart Flagship UI</title>
+<meta name="description" content="SavorHeart API Flagship Homepage UI — Real-time WebGL1 General-Relativistic Schwarzschild Black Hole, Orbital Provider Galaxy, and 6-Theme Design System (AGPL-3.0).">
+<meta name="theme-color" content="#090b10">
+<link rel="icon" href="./brand/logo.png">
+<link rel="preload" as="script" fetchpriority="high" href="./brand/blackhole.js">
+<link rel="preload" as="script" fetchpriority="high" href="./brand/home.js">
+<script src="./brand/theme.js"></script>
+<script src="./brand/intro-boot.js"></script>
+<link rel="stylesheet" href="./brand/tokens.css">
+<link rel="stylesheet" href="./brand/home.css">
+<link rel="stylesheet" href="./brand/home-canvas.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到正文</a>
+
+<header class="nav" id="nav">
+  <div class="wrap nav-in">
+    <a class="brand" href="#hero" aria-label="首页">
+      <img class="brand-mark" src="./brand/logo.png" alt="SavorHeart" width="30" height="30" decoding="async">
+      <span class="brand-name" data-site-name>赏心 API</span>
+    </a>
+    <nav class="links" aria-label="主导航">
+      <a class="nav-cv" href="#canvas"><span>无限画布</span><span class="cv-new">NEW</span></a>
+      <a href="#price">价格对比</a>
+      <a href="#iq">实时评测</a>
+      <a href="#docs">接入示例</a>
+      <a href="#live">容灾观测</a>
+      <a href="https://www.savorheart.com" target="_blank" rel="noopener">官方网站 ↗</a>
+    </nav>
+    <div class="nav-act">
+      <div id="themeSwitch" role="group" aria-label="主题"></div>
+      <span class="nav-auth">
+        <a class="btn ghost sm hide-sm" href="https://github.com/Utham27/savorheart-ui" target="_blank" rel="noopener">GitHub</a>
+        <a class="btn primary sm" href="https://www.savorheart.com" target="_blank" rel="noopener">访问线上站</a>
+      </span>
+      <button class="nav-menu" id="navMenu" type="button" aria-expanded="false" aria-controls="mnav" aria-label="打开菜单">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+  </div>
+  <div class="mnav" id="mnav" hidden>
+    <nav class="wrap mnav-in" aria-label="主导航（菜单）">
+      <a class="mnav-cv" href="#canvas"><span><b>无限画布</b><span class="cv-new">NEW</span></span></a>
+      <a href="#price">价格对比</a>
+      <a href="#iq">实时评测</a>
+      <a href="#docs">接入示例</a>
+      <a href="#live">容灾观测</a>
+      <a href="https://www.savorheart.com" target="_blank" rel="noopener">官方网站 ↗</a>
+      <div class="mnav-theme"><span>外观</span><div id="themeSwitchM" role="group" aria-label="主题"></div></div>
+      <div class="mnav-act">
+        <a class="btn ghost" href="https://github.com/Utham27/savorheart-ui" target="_blank" rel="noopener">GitHub</a>
+        <a class="btn primary" href="https://www.savorheart.com" target="_blank" rel="noopener">访问线上站</a>
+      </div>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+  <section class="hero" id="hero">
+    <div class="hero-sky" aria-hidden="true"></div>
+    <svg class="hero-arcs" viewBox="0 0 1400 220" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+      <defs>
+        <linearGradient id="clArcFade" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="currentColor" stop-opacity="0"/>
+          <stop offset="50%" stop-color="currentColor" stop-opacity="1"/>
+          <stop offset="100%" stop-color="currentColor" stop-opacity="0"/>
+        </linearGradient>
+      </defs>
+      <path class="arc-1" d="M 40 210 Q 700 40 1360 210" fill="none" stroke="url(#clArcFade)" stroke-width="1.2"/>
+      <path class="arc-2" d="M 180 218 Q 700 95 1220 218" fill="none" stroke="url(#clArcFade)" stroke-width="1"/>
+    </svg>
+
+    <div class="wrap hero-grid">
+      <div class="hero-copy" id="heroCopy">
+        <div class="hero-pills">
+          <a class="cv-pill" href="#canvas"><span class="cv-new">NEW</span><span class="cv-pill-text"><em>无限画布</em><span class="pill-x">上线</span><span class="long">：图片、视频、音频，一张画布串起来</span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+          <a class="cv-pill ck-pill" href="https://github.com/Utham27/savorheart-ui" target="_blank" rel="noopener"><span class="cv-new">AGPL</span><span class="cv-pill-text"><em>开源旗舰 UI</em><span class="long">：WebGL 写实黑洞引擎 · 6 套多主题</span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+        </div>
+        <h1 class="hero-title"><span class="hl-line">让所有顶尖的心智，</span><span class="hl-line"><strong>安静透明为你所用。</strong></span></h1>
+        <p class="lead">一把标准密钥，直连 OpenAI、Claude、Gemini、DeepSeek 等前沿模型。基础价锚定官方，每 5 分钟公开实测推理与延迟。</p>
+        <div class="cta">
+          <a class="btn primary lg" href="https://www.savorheart.com" target="_blank" rel="noopener">立即开始 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+          <a class="btn ghost lg" href="?intro=1">播放超新星开场动画</a>
+        </div>
+        <ul class="hero-trust">
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg><span>OpenAI / Anthropic 原生协议</span></li>
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 10V3L4 14h7v7l9-11h-7z"/></svg><span>纯 WebGL1 零依赖黑洞渲染</span></li>
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg><span>6 套主题实时换色 · AGPL-3.0</span></li>
+        </ul>
+      </div>
+
+      <div class="globe-wrap">
+        <div class="globe-stage" id="gx" aria-label="实时广义相对论黑洞与全部可调用模型厂商轨道。按住拖动改变观测倾角，点击厂商展开卫星模型">
+          <canvas id="globeCanvas" class="globe-canvas" aria-hidden="true"></canvas>
+          <div class="planet-ring" id="planetRing" aria-hidden="true"></div>
+          <div class="globe-nodes" id="globeNodes"></div>
+          <div class="planet-moons" id="planetMoons"></div>
+          <button type="button" class="planet-back" id="planetBack" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
+            <span>返回黑洞星系</span>
+          </button>
+          <div class="globe-ctrl">
+            <span class="globe-hint-txt">点击厂商展开模型卫星</span>
+            <button id="introReplay" type="button" aria-label="重播黑洞开场动画" title="重播黑洞开场动画">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8m0-5v5h5"/></svg>
+            </button>
+            <button id="orbitToggle" type="button" aria-label="暂停自转" title="暂停自转">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path class="pause" d="M8 5v14M16 5v14"/><path class="play" d="M7 5l11 7-11 7Z"/></svg>
+            </button>
+          </div>
+        </div>
+        <div class="globe-dock" id="globeDock" aria-live="polite">
+          <div class="gd-top">
+            <div class="gd-head">
+              <span class="gd-logo" id="gdLogo"></span>
+              <div class="gd-id">
+                <div class="gd-title-row">
+                  <strong class="gd-vendor" id="gdVendor">正在加载星云……</strong>
+                  <span class="gd-metrics" id="gdMetrics"></span>
+                </div>
+                <div class="gd-models" id="gdModels"></div>
+              </div>
+            </div>
+            <div class="gd-actions" id="gdActions"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="wrap orbit-summary">
+    <dl class="stats">
+      <div><dt>示例模型</dt><dd><b id="statModels">—</b><small>个</small></dd></div>
+      <div><dt>接入厂商</dt><dd><b id="statVendors">—</b><small>家</small></dd></div>
+      <div><dt>示例最低</dt><dd><b id="statDiscount">—</b><small>折</small></dd></div>
+      <div><dt>24 小时可用率</dt><dd><b id="statUptime">—</b><small>%</small></dd></div>
+    </dl>
+    <div class="orbit-aside">
+      <p class="eyebrow" id="heroEyebrow" hidden><span class="pulse-dot"></span><span id="heroLive">每 5 分钟实测模型状态</span></p>
+      <p><span>兼容 OpenAI 与 Anthropic 接口格式</span><span id="leadLive" hidden>，每 <span data-quick>5 分钟</span>实测一次推理稳定性</span>。</p>
+    </div>
+  </div>
+
+  <section class="marquee" aria-label="部分可用模型">
+    <div class="mq-row" id="mq1"><div class="mq-track"></div></div>
+    <div class="mq-row rev" id="mq2"><div class="mq-track"></div></div>
+  </section>
+
+  <section class="sec cv-sec" id="canvas" aria-labelledby="cvTitle">
+    <div class="wrap">
+      <div class="cv-frame reveal">
+        <div class="cv-win">
+          <div class="cv-bar" aria-hidden="true">
+            <span class="code-dots"><i></i><i></i><i></i></span>
+            <span class="cv-bar-title">赏心画布 · 晚霞山谷短片</span>
+            <span class="cv-bar-zoom">100%</span>
+          </div>
+          <div class="cv-body">
+            <div class="cv-copy">
+              <p class="cv-kicker"><span class="cv-new">NEW</span>无限画布</p>
+              <h2 id="cvTitle">把灵感铺满<br><span class="cv-grad">一整张画布</span></h2>
+              <p class="sub">文本、图片、视频、音频，都是画布上的一个节点。连一根线，上一步的结果就是下一步的参考：从一句话，一路做到一条带配乐的短片。</p>
+              <ul class="cv-feats">
+                <li><span class="cv-ico a" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3v18M17 7.5c0-1.9-2.2-3-5-3s-5 1.1-5 3 2.2 2.6 5 3 5 1.2 5 3.2-2.2 3.3-5 3.3-5-1.3-5-3.2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></span><span><b>一份余额，全模型通用。</b>图片、视频、音频节点自由组合，生成前预估清晰透明。</span></li>
+                <li><span class="cv-ico b" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="6" cy="6" r="2.6" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="18" cy="18" r="2.6" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M8.6 6H12a3 3 0 0 1 3 3v6.4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></span><span><b>拖一根线就是参考。</b>图生图、首帧生视频、给视频配乐，结果直接接到下一步。</span></li>
+                <li><span class="cv-ico c" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z M18.5 15.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z" fill="currentColor"/></svg></span><span><b>AI 助手与创作 skill。</b>协助拆分镜、润色提示词，无缝衔接多模态工作流。</span></li>
+                <li><span class="cv-ico d" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 18h10a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.1 9.2 4.5 4.5 0 0 0 7 18z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg></span><span><b>云端同步。</b>跨设备登录，画布与素材随时续创。</span></li>
+              </ul>
+              <div class="cta">
+                <a class="btn lg cv-btn" href="https://www.savorheart.com/canvas/" target="_blank" rel="noopener">体验无限画布 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+                <a class="btn ghost lg" href="https://github.com/Utham27/savorheart-ui" target="_blank" rel="noopener">查看源码</a>
+              </div>
+            </div>
+            <div class="cv-stage" aria-hidden="true"><div class="cv-board">
+              <svg viewBox="0 0 500 400">
+                <defs>
+                  <linearGradient id="cvWireGrad" x1="295" y1="168" x2="393" y2="210" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ff5fa2"/><stop offset="1" stop-color="#7b61ff"/></linearGradient>
+                </defs>
+                <path class="cv-wire" id="cvW1" d="M174 90 C200 90 199 93 225 93"/>
+                <path class="cv-wire hot" id="cvW2" d="M295 168 C295 196 393 182 393 210"/>
+                <path class="cv-wire" id="cvW3" d="M94 150 C94 195 109 195 109 240"/>
+                <path class="cv-wire" id="cvW4" d="M194 282 C246 282 248 290 300 290"/>
+                <g class="cv-ports"><circle class="cv-port" cx="174" cy="90" r="3.6"/><circle class="cv-port" cx="225" cy="93" r="3.6"/><circle class="cv-port" cx="295" cy="168" r="3.6"/><circle class="cv-port" cx="393" cy="210" r="3.6"/><circle class="cv-port" cx="94" cy="150" r="3.6"/><circle class="cv-port" cx="109" cy="240" r="3.6"/><circle class="cv-port" cx="194" cy="282" r="3.6"/><circle class="cv-port" cx="300" cy="290" r="3.6"/></g>
+                <g><circle class="cv-spark-halo" r="6"/><circle class="cv-spark" r="2.6"/><animateMotion dur="1.6s" repeatCount="indefinite" calcMode="spline" keyTimes="0;1" keySplines=".4 0 .2 1"><mpath href="#cvW1" xlink:href="#cvW1"/></animateMotion></g>
+                <g><circle class="cv-spark-halo" r="6"/><circle class="cv-spark" r="2.6"/><animateMotion dur="2.2s" begin="0.5s" repeatCount="indefinite" calcMode="spline" keyTimes="0;1" keySplines=".4 0 .2 1"><mpath href="#cvW2" xlink:href="#cvW2"/></animateMotion></g>
+                <g><circle class="cv-spark-halo" r="6"/><circle class="cv-spark" r="2.6"/><animateMotion dur="2s" begin="1s" repeatCount="indefinite" calcMode="spline" keyTimes="0;1" keySplines=".4 0 .2 1"><mpath href="#cvW4" xlink:href="#cvW4"/></animateMotion></g>
+              </svg>
+              <div class="cv-node n-text">
+                <div class="cv-nh"><i></i>文本<small>提示词</small></div>
+                <div class="cv-nb">雨后的山谷，晚霞铺满天空，镜头缓缓推近<span class="cv-caret"></span></div>
+              </div>
+              <div class="cv-node n-img sel">
+                <div class="cv-nh"><i></i>图片<small>1K</small></div>
+                <div class="cv-nb"><div class="cv-art"><span class="star" style="left:18%;top:12%"></span><span class="star" style="left:72%;top:8%"></span><span class="star" style="left:86%;top:22%"></span><span class="sun"></span><span class="m1"></span><span class="m2"></span><span class="m3"></span></div></div>
+              </div>
+              <div class="cv-node n-vid">
+                <div class="cv-nh"><i></i>视频<small>5 秒 · 720p</small></div>
+                <div class="cv-nb"><div class="cv-art"><div class="pan"><span class="star" style="left:14%;top:10%"></span><span class="star" style="left:64%;top:14%"></span><span class="sun"></span><span class="m1"></span><span class="m2"></span><span class="m3"></span></div><span class="cv-play"></span><span class="cv-prog"></span></div></div>
+              </div>
+              <div class="cv-node n-aud">
+                <div class="cv-nh"><i></i>音频<small>配乐</small></div>
+                <div class="cv-nb"><div class="cv-wave"><span style="--h:40%;--dl:-.1s"></span><span style="--h:70%;--dl:-.5s"></span><span style="--h:55%;--dl:-.3s"></span><span style="--h:90%;--dl:-.8s"></span><span style="--h:60%;--dl:-.2s"></span><span style="--h:80%;--dl:-.6s"></span><span style="--h:45%;--dl:-.9s"></span><span style="--h:100%;--dl:-.4s"></span><span style="--h:65%;--dl:-.7s"></span><span style="--h:50%;--dl:-.15s"></span><span style="--h:85%;--dl:-.55s"></span><span style="--h:40%;--dl:-.35s"></span><span style="--h:75%;--dl:-.75s"></span><span style="--h:55%;--dl:-.25s"></span><span style="--h:95%;--dl:-.65s"></span><span style="--h:45%;--dl:-.45s"></span></div></div>
+              </div>
+              <span class="cv-tag" style="left:40%;top:23%">提示词</span>
+              <span class="cv-tag" style="left:69%;top:47%">首帧</span>
+              <span class="cv-tag" style="left:20%;top:49%">配乐</span>
+              <span class="cv-tag" style="left:49.4%;top:71.5%">音轨</span>
+              <div class="cv-cursor"><svg viewBox="0 0 24 24"><path d="M5 3l14 7.5-6.2 1.6L10 18z" fill="#fff" stroke="#1d1236" stroke-width="1.6" stroke-linejoin="round"/></svg></div>
+              <div class="cv-agent"><span class="av">AI</span><span><b>助手</b>：已按「分镜」skill 拆好 4 个镜头</span></div>
+            </div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="price">
+    <div class="wrap price-in">
+      <header class="sec-head left reveal">
+        <p class="kicker"><span>01</span>价格</p>
+        <h2>官方价的<span class="grad-text" id="priceHead">零头</span></h2>
+        <p class="sub">同一个模型、同一套接口，按量计费。下方展示开源演示模式下的旗舰模型输出单价对比（每百万 token）。</p>
+        <a class="link-more" href="https://www.savorheart.com/pricing" target="_blank" rel="noopener">前往官网模型广场 →</a>
+      </header>
+      <div class="cmp panel reveal" id="cmp">
+        <div class="cmp-legend"><span><i class="off"></i>官方价</span><span><i class="our"></i>示例价</span><span class="rate-chip" data-rate hidden>Demo Data</span></div>
+        <ol class="cmp-list" id="cmpList"><li class="empty">正在读取示例价格……</li></ol>
+        <p class="cmp-note muted">注：本开源仓库使用 mock-data/catalog.json 合成演示数据，线上实时价格请以 savorheart.com/pricing 为准。</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec alt" id="iq">
+    <div class="wrap iq-in">
+      <header class="sec-head left reveal">
+        <p class="kicker"><span>02</span>不降智</p>
+        <h2>每 5 分钟抽查一次，<span class="grad-text">有没有被掉包</span></h2>
+        <p class="sub" id="iqSub">用固定题库定时评测每个模型，分数波动一目了然，实测数据全公开。</p>
+        <p class="sub paused-note" id="iqPaused" hidden>检测暂停中，恢复后在这里显示排行和实时状态。</p>
+        <ul class="facts" id="iqFacts" hidden>
+          <li><b id="iqFull">每天 2 次</b><span>完整考试</span></li>
+          <li><b id="iqCats">9 类</b><span>考题类型</span></li>
+          <li><b id="iqQuick">5 分钟</b><span>一次抽检</span></li>
+        </ul>
+        <div class="qchips" id="qchips" aria-label="考题类型"></div>
+      </header>
+      <div class="iq-side">
+        <div class="panel reveal" id="pBoard" hidden>
+          <div class="panel-h"><h3>智商排行（示例）</h3><a class="muted" href="https://www.savorheart.com/iq" target="_blank" rel="noopener">线上实测 →</a></div>
+          <ol class="board" id="boardList"><li class="empty">正在读取……</li></ol>
+        </div>
+        <div class="panel reveal" id="pFp" hidden>
+          <div class="panel-h"><h3>模型指纹 · 最近 24 小时</h3><a class="muted" href="https://www.savorheart.com/iq" target="_blank" rel="noopener">全部 →</a></div>
+          <ul class="status-list" id="fpList"><li class="empty">正在读取……</li></ul>
+        </div>
+        <div class="panel art reveal" id="pArt">
+          <div class="panel-h"><h3>鹈鹕骑自行车</h3><a class="muted" href="https://www.savorheart.com/iq" target="_blank" rel="noopener">更多作品 →</a></div>
+          <div class="art-box" id="artBox"><p class="empty">正在渲染示例……</p></div>
+          <p class="art-cap muted" id="artCap">让模型用 HTML 画一只骑自行车的鹈鹕，画得好不好，一看便知。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="docs">
+    <div class="wrap docs">
+      <header class="sec-head left reveal">
+        <p class="kicker"><span>03</span>一把 Key</p>
+        <h2>改一行 model，<span class="grad-text">切换任意模型</span></h2>
+        <p class="sub">把接口地址换成标准网关地址，其余官方 SDK 代码一行不用改。</p>
+        <div class="endpoint"><code id="baseUrl">https://api.savorheart.com/v1</code><button class="btn ghost sm" type="button" data-copy="#baseUrl">复制</button></div>
+        <ol class="steps">
+          <li><span><b>获取令牌</b>，可独立设置额度与可用模型</span></li>
+          <li><span><b>替换地址</b>，原生兼容 OpenAI / Anthropic SDK</span></li>
+          <li><span><b>随时切换</b>，改一行 model 字段即刻调用新模型</span></li>
+        </ol>
+        <div class="vstack" id="vstack" aria-label="已接入的厂商"></div>
+      </header>
+      <div class="code reveal">
+        <div class="code-bar">
+          <span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+          <div class="tabs" role="tablist">
+            <button role="tab" aria-selected="true" data-tab="curl">cURL</button>
+            <button role="tab" aria-selected="false" data-tab="py">Python</button>
+            <button role="tab" aria-selected="false" data-tab="js">Node.js</button>
+          </div>
+          <button class="copy" type="button" id="copyCode">复制</button>
+        </div>
+        <pre id="codeBox"><code></code></pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec alt" id="live">
+    <div class="wrap live-in solo" id="liveIn">
+      <header class="sec-head left reveal">
+        <p class="kicker"><span>04</span>稳定</p>
+        <h2>线路出错？<span class="grad-text">自动换一条</span></h2>
+        <p class="sub">多路径容灾架构：单节点抖动时毫秒级无缝重试，业务端无感知。<span id="liveClaim" hidden>各模型实时状态公开可观测。</span></p>
+        <svg class="route" id="route" viewBox="0 0 420 220" role="img" aria-label="示意图：请求先到线路 A 失败，自动重试到线路 B 成功">
+          <path class="rt-line" id="rtIn" d="M86 110 H176"/>
+          <path class="rt-line" id="rtA" d="M244 110 C290 110 302 50 350 50"/>
+          <path class="rt-line" id="rtB" d="M244 110 H350"/>
+          <path class="rt-line" id="rtC" d="M244 110 C290 110 302 170 350 170"/>
+          <g class="rt-node"><rect x="10" y="88" width="76" height="44" rx="12"/><text x="48" y="115">你的请求</text></g>
+          <g class="rt-node hub"><rect x="176" y="84" width="68" height="52" rx="14"/><text x="210" y="115">网关</text></g>
+          <g class="rt-node line a"><rect x="350" y="32" width="60" height="36" rx="10"/><text x="380" y="55">线路 A</text></g>
+          <g class="rt-node line b"><rect x="350" y="92" width="60" height="36" rx="10"/><text x="380" y="115">线路 B</text></g>
+          <g class="rt-node line c"><rect x="350" y="152" width="60" height="36" rx="10"/><text x="380" y="175">线路 C</text></g>
+          <circle class="rt-dot" r="5" opacity="0"><animateMotion id="mvIn" dur="0.9s" begin="0.6s;mvB.end+1.8s" fill="freeze" calcMode="spline" keyTimes="0;1" keySplines=".4 0 .2 1"><mpath href="#rtIn" xlink:href="#rtIn"/></animateMotion><set attributeName="opacity" to="1" begin="mvIn.begin" dur="0.95s"/></circle>
+          <circle class="rt-dot" r="5" opacity="0"><animateMotion id="mvA" dur="0.8s" begin="mvIn.end" fill="freeze" calcMode="spline" keyTimes="0;1" keySplines=".4 0 .2 1"><mpath href="#rtA" xlink:href="#rtA"/></animateMotion><set attributeName="opacity" to="1" begin="mvA.begin" dur="0.8s"/></circle>
+          <circle class="rt-dot b" r="5" opacity="0"><animateMotion id="mvB" dur="0.8s" begin="mvA.end+0.6s" fill="freeze" calcMode="spline" keyTimes="0;1" keySplines=".4 0 .2 1"><mpath href="#rtB" xlink:href="#rtB"/></animateMotion><set attributeName="opacity" to="1" begin="mvB.begin" dur="0.8s"/></circle>
+          <g class="rt-mark bad" opacity="0"><circle cx="350" cy="50" r="9"/><path d="M346 46l8 8M354 46l-8 8"/><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.12;.8;1" begin="mvA.end" dur="2.2s"/></g>
+          <g class="rt-mark ok" opacity="0"><circle cx="350" cy="110" r="9"/><path d="M345.5 110.5l3 3 6-6.5"/><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.08;.85;1" begin="mvB.end" dur="1.9s"/></g>
+        </svg>
+      </header>
+      <div class="panel reveal" id="pStatus" hidden>
+        <div class="panel-h"><h3>模型可用状态（示例）</h3><span class="muted" id="statusAt"></span></div>
+        <ul class="status-list" id="statusList"><li class="empty">正在读取……</li></ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec end">
+    <div class="wrap">
+      <ul class="perks reveal">
+        <li><b>零依赖渲染</b><span>原生 WebGL1 GLSL 黑洞引擎，无任何第三方框架</span></li>
+        <li><b>6 套多主题</b><span>澄明 / Gemini 彩 / Claude 橙 × 日夜无缝切换</span></li>
+        <li><b>满帧护航</b><span>190 粒子 4 桶合批超新星爆发，核显 85+ FPS</span></li>
+        <li id="perkLive" hidden><b>AGPL-3.0</b><span>原创先在声明 · 衍生站点须遵循强传染开源条款</span></li>
+        <li id="perkPlaza"><b>AGPL-3.0</b><span>原创先在声明 · 衍生站点须遵循强传染开源条款</span></li>
+      </ul>
+      <div class="end-in reveal">
+        <h2>SavorHeart Flagship UI · <span class="grad-text">开源宣示原创设计</span></h2>
+        <div class="cta">
+          <a class="btn primary lg" href="https://github.com/Utham27/savorheart-ui" target="_blank" rel="noopener">Star on GitHub</a>
+          <a class="btn ghost lg" href="https://www.savorheart.com" target="_blank" rel="noopener">访问赏心 API 官网</a>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="wrap foot-grid">
+    <div class="foot-brand">
+      <a class="brand" href="#hero"><img class="brand-mark" src="./brand/logo.png" alt="SavorHeart" width="28" height="28" loading="lazy" decoding="async"><span class="brand-name" data-site-name>赏心 API</span></a>
+      <p class="foot-desc">SavorHeart API 原创旗舰首页 UI 与广义相对论 WebGL 黑洞引擎开源仓库。基于 GNU AGPL-3.0 协议发布。</p>
+      <div class="foot-status"><span class="pulse-dot"></span><span>Original Authorship · savorheart.com</span></div>
+    </div>
+    <div class="foot-col">
+      <h4>开源模块</h4>
+      <a href="./brand/blackhole.js">WebGL 黑洞引擎</a>
+      <a href="./brand/tokens.css">6 套 Design Tokens</a>
+      <a href="./brand/home.js">星系轨道与爆炸特效</a>
+      <a href="./LICENSE">GNU AGPL-3.0 协议</a>
+    </div>
+    <div class="foot-col">
+      <h4>主题速览</h4>
+      <a href="?palette=default&amp;mode=dark">澄明 · 月曜冰蓝</a>
+      <a href="?palette=claude&amp;mode=dark">Claude · 炽金琥珀</a>
+      <a href="?palette=gemini&amp;mode=dark">Gemini · 星彩极光</a>
+      <a href="?intro=1">超新星开场动画</a>
+    </div>
+    <div class="foot-col">
+      <h4>官方链接</h4>
+      <a href="https://www.savorheart.com" target="_blank" rel="noopener">赏心 API 官网</a>
+      <a href="https://github.com/Utham27/savorheart-ui" target="_blank" rel="noopener">GitHub 仓库</a>
+      <a href="./NOTICE">版权与先在声明</a>
+    </div>
+  </div>
+  <div class="wrap foot-bot">
+    <span>© <span id="year"></span> SavorHeart / Utham27 · Licensed under GNU AGPL-3.0</span>
+    <span class="mono foot-ep">https://www.savorheart.com</span>
+  </div>
+</footer>
+
+<script src="./brand/blackhole.js" defer></script>
+<script src="./brand/home.js" defer></script>
+</body>
+</html>

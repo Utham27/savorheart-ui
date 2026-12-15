@@ -1,0 +1,482 @@
+[
+ {
+  "id": "openai",
+  "name": "OpenAI",
+  "vendor": "OpenAI",
+  "file": "openai.svg",
+  "mono": "openai-mono.svg",
+  "colorful": false,
+  "match": [
+   "gpt-",
+   "gpt4",
+   "o1",
+   "o3",
+   "o4",
+   "chatgpt",
+   "dall-e",
+   "whisper",
+   "tts-",
+   "text-embedding",
+   "omni-moderation",
+   "text-moderation",
+   "sora",
+   "codex",
+   "davinci",
+   "babbage",
+   "openai"
+  ]
+ },
+ {
+  "id": "claude",
+  "name": "Claude",
+  "vendor": "Anthropic",
+  "file": "claude.svg",
+  "mono": "claude-mono.svg",
+  "colorful": true,
+  "match": [
+   "claude",
+   "anthropic"
+  ]
+ },
+ {
+  "id": "gemini",
+  "name": "Gemini",
+  "vendor": "Google",
+  "file": "gemini.svg",
+  "mono": "gemini-mono.svg",
+  "colorful": true,
+  "match": [
+   "gemini",
+   "gemma",
+   "imagen",
+   "veo",
+   "learnlm",
+   "palm",
+   "text-bison",
+   "chat-bison",
+   "nano-banana",
+   "google"
+  ]
+ },
+ {
+  "id": "deepseek",
+  "name": "DeepSeek",
+  "vendor": "DeepSeek",
+  "file": "deepseek.svg",
+  "mono": "deepseek-mono.svg",
+  "colorful": true,
+  "match": [
+   "deepseek"
+  ]
+ },
+ {
+  "id": "qwen",
+  "name": "Qwen 通义千问",
+  "vendor": "Alibaba",
+  "file": "qwen.svg",
+  "mono": "qwen-mono.svg",
+  "colorful": true,
+  "match": [
+   "qwen",
+   "qwq",
+   "qvq",
+   "wan2",
+   "wanx",
+   "tongyi"
+  ]
+ },
+ {
+  "id": "grok",
+  "name": "Grok",
+  "vendor": "xAI",
+  "file": "grok.svg",
+  "mono": "grok-mono.svg",
+  "colorful": false,
+  "match": [
+   "grok",
+   "xai"
+  ]
+ },
+ {
+  "id": "kimi",
+  "name": "Kimi",
+  "vendor": "Moonshot AI",
+  "file": "kimi.svg",
+  "mono": "kimi-mono.svg",
+  "colorful": true,
+  "match": [
+   "moonshot",
+   "kimi"
+  ]
+ },
+ {
+  "id": "zhipu",
+  "name": "智谱 GLM",
+  "vendor": "Zhipu AI",
+  "file": "zhipu.svg",
+  "mono": "zhipu-mono.svg",
+  "colorful": true,
+  "match": [
+   "glm",
+   "chatglm",
+   "cogview",
+   "cogvideo",
+   "codegeex",
+   "zhipu"
+  ]
+ },
+ {
+  "id": "meta",
+  "name": "Llama",
+  "vendor": "Meta",
+  "file": "meta.svg",
+  "mono": "meta-mono.svg",
+  "colorful": true,
+  "match": [
+   "llama",
+   "meta-llama",
+   "codellama"
+  ]
+ },
+ {
+  "id": "mistral",
+  "name": "Mistral",
+  "vendor": "Mistral AI",
+  "file": "mistral.svg",
+  "mono": "mistral-mono.svg",
+  "colorful": true,
+  "match": [
+   "mistral",
+   "mixtral",
+   "codestral",
+   "pixtral",
+   "magistral",
+   "devstral",
+   "ministral",
+   "voxtral"
+  ]
+ },
+ {
+  "id": "doubao",
+  "name": "豆包",
+  "vendor": "ByteDance",
+  "file": "doubao.svg",
+  "mono": "doubao-mono.svg",
+  "colorful": true,
+  "match": [
+   "doubao",
+   "seedream",
+   "seedance",
+   "seededit",
+   "seed-",
+   "skylark"
+  ]
+ },
+ {
+  "id": "minimax",
+  "name": "MiniMax",
+  "vendor": "MiniMax",
+  "file": "minimax.svg",
+  "mono": "minimax-mono.svg",
+  "colorful": true,
+  "match": [
+   "minimax",
+   "abab",
+   "hailuo",
+   "speech-02",
+   "speech-2"
+  ]
+ },
+ {
+  "id": "hunyuan",
+  "name": "腾讯混元",
+  "vendor": "Tencent",
+  "file": "hunyuan.svg",
+  "mono": "hunyuan-mono.svg",
+  "colorful": true,
+  "match": [
+   "hunyuan",
+   "hy3",
+   "hy4",
+   "hy5",
+   "hy-"
+  ]
+ },
+ {
+  "id": "mimo",
+  "name": "Xiaomi MiMo",
+  "vendor": "Xiaomi",
+  "file": "mimo.svg",
+  "mono": "mimo-mono.svg",
+  "colorful": true,
+  "match": [
+   "mimo"
+  ]
+ },
+ {
+  "id": "wenxin",
+  "name": "文心一言",
+  "vendor": "Baidu",
+  "file": "wenxin.svg",
+  "mono": "wenxin-mono.svg",
+  "colorful": true,
+  "match": [
+   "ernie",
+   "wenxin"
+  ]
+ },
+ {
+  "id": "microsoft",
+  "name": "Microsoft",
+  "vendor": "Microsoft",
+  "file": "microsoft.svg",
+  "mono": "microsoft-mono.svg",
+  "colorful": true,
+  "match": [
+   "phi-",
+   "phi3",
+   "phi4",
+   "wizardlm",
+   "mai-",
+   "azure"
+  ]
+ },
+ {
+  "id": "midjourney",
+  "name": "Midjourney",
+  "vendor": "Midjourney",
+  "file": "midjourney.svg",
+  "mono": "midjourney-mono.svg",
+  "colorful": false,
+  "match": [
+   "midjourney",
+   "mj_",
+   "mj-",
+   "niji"
+  ]
+ },
+ {
+  "id": "perplexity",
+  "name": "Perplexity",
+  "vendor": "Perplexity",
+  "file": "perplexity.svg",
+  "mono": "perplexity-mono.svg",
+  "colorful": true,
+  "match": [
+   "sonar",
+   "pplx",
+   "perplexity"
+  ]
+ },
+ {
+  "id": "cohere",
+  "name": "Cohere",
+  "vendor": "Cohere",
+  "file": "cohere.svg",
+  "mono": "cohere-mono.svg",
+  "colorful": true,
+  "match": [
+   "command-r",
+   "command-a",
+   "command",
+   "c4ai",
+   "aya",
+   "embed-english",
+   "embed-multilingual",
+   "rerank-",
+   "cohere"
+  ]
+ },
+ {
+  "id": "nvidia",
+  "name": "NVIDIA",
+  "vendor": "NVIDIA",
+  "file": "nvidia.svg",
+  "mono": "nvidia-mono.svg",
+  "colorful": true,
+  "match": [
+   "nemotron",
+   "nvidia",
+   "nv-"
+  ]
+ },
+ {
+  "id": "stability",
+  "name": "Stability AI",
+  "vendor": "Stability AI",
+  "file": "stability.svg",
+  "mono": "stability-mono.svg",
+  "colorful": true,
+  "match": [
+   "stable-diffusion",
+   "stable-",
+   "sdxl",
+   "sd3",
+   "sd-",
+   "stability"
+  ]
+ },
+ {
+  "id": "flux",
+  "name": "FLUX",
+  "vendor": "Black Forest Labs",
+  "file": "flux.svg",
+  "mono": "flux-mono.svg",
+  "colorful": false,
+  "match": [
+   "flux",
+   "black-forest-labs"
+  ]
+ },
+ {
+  "id": "suno",
+  "name": "Suno",
+  "vendor": "Suno",
+  "file": "suno.svg",
+  "mono": "suno-mono.svg",
+  "colorful": false,
+  "match": [
+   "suno",
+   "chirp"
+  ]
+ },
+ {
+  "id": "kling",
+  "name": "可灵",
+  "vendor": "Kuaishou",
+  "file": "kling.svg",
+  "mono": "kling-mono.svg",
+  "colorful": true,
+  "match": [
+   "kling",
+   "kolors"
+  ]
+ },
+ {
+  "id": "yi",
+  "name": "零一万物 Yi",
+  "vendor": "01.AI",
+  "file": "yi.svg",
+  "mono": "yi-mono.svg",
+  "colorful": true,
+  "match": [
+   "yi-",
+   "yi_",
+   "01-ai"
+  ]
+ },
+ {
+  "id": "stepfun",
+  "name": "阶跃星辰",
+  "vendor": "StepFun",
+  "file": "stepfun.svg",
+  "mono": "stepfun-mono.svg",
+  "colorful": true,
+  "match": [
+   "step-",
+   "step1",
+   "step2",
+   "step3",
+   "stepfun"
+  ]
+ },
+ {
+  "id": "spark",
+  "name": "讯飞星火",
+  "vendor": "iFlytek",
+  "file": "spark.svg",
+  "mono": "spark-mono.svg",
+  "colorful": true,
+  "match": [
+   "spark",
+   "sparkdesk",
+   "generalv",
+   "4.0ultra",
+   "iflytek",
+   "xunfei"
+  ]
+ },
+ {
+  "id": "baichuan",
+  "name": "百川",
+  "vendor": "Baichuan",
+  "file": "baichuan.svg",
+  "mono": "baichuan-mono.svg",
+  "colorful": true,
+  "match": [
+   "baichuan"
+  ]
+ },
+ {
+  "id": "bedrock",
+  "name": "AWS Bedrock",
+  "vendor": "Amazon",
+  "file": "bedrock.svg",
+  "mono": "bedrock-mono.svg",
+  "colorful": true,
+  "match": [
+   "amazon.",
+   "amazon-",
+   "nova-",
+   "titan",
+   "bedrock"
+  ]
+ },
+ {
+  "id": "huggingface",
+  "name": "Hugging Face",
+  "vendor": "Hugging Face",
+  "file": "huggingface.svg",
+  "mono": "huggingface-mono.svg",
+  "colorful": true,
+  "match": [
+   "huggingface",
+   "hf-"
+  ]
+ },
+ {
+  "id": "ollama",
+  "name": "Ollama",
+  "vendor": "Ollama",
+  "file": "ollama.svg",
+  "mono": "ollama-mono.svg",
+  "colorful": false,
+  "match": [
+   "ollama"
+  ]
+ },
+ {
+  "id": "groq",
+  "name": "Groq",
+  "vendor": "Groq",
+  "file": "groq.svg",
+  "mono": "groq-mono.svg",
+  "colorful": false,
+  "match": [
+   "groq"
+  ]
+ },
+ {
+  "id": "openrouter",
+  "name": "OpenRouter",
+  "vendor": "OpenRouter",
+  "file": "openrouter.svg",
+  "mono": "openrouter-mono.svg",
+  "colorful": true,
+  "match": [
+   "openrouter"
+  ]
+ },
+ {
+  "id": "siliconcloud",
+  "name": "硅基流动",
+  "vendor": "SiliconFlow",
+  "file": "siliconcloud.svg",
+  "mono": "siliconcloud-mono.svg",
+  "colorful": true,
+  "match": [
+   "siliconflow",
+   "siliconcloud"
+  ]
+ }
+]

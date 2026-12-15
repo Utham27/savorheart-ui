@@ -1,0 +1,62 @@
+{
+  "_comment": "Synthetic demo observability data for standalone homepage preview.",
+  "schedule": {
+    "full_times": ["06:00", "18:00"],
+    "quick_every": 300
+  },
+  "categories": {
+    "math": "数学推理",
+    "code": "算法编程",
+    "logic": "逻辑演绎",
+    "tool": "函数调用",
+    "long": "长文检索",
+    "zh": "中文理解",
+    "json": "结构化输出",
+    "vision": "多模态视觉",
+    "safety": "边界遵循"
+  },
+  "board": [
+    { "model": "claude-opus-4-6", "score": 96.4 },
+    { "model": "gpt-5.4", "score": 95.8 },
+    { "model": "gemini-3-pro", "score": 94.9 },
+    { "model": "deepseek-v3.2", "score": 92.6 },
+    { "model": "grok-4", "score": 91.8 }
+  ],
+  "status": [
+    {
+      "model": "claude-opus-4-6",
+      "checks": 288,
+      "uptime": 99.8,
+      "bars": "oooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooo",
+      "last": { "status": "ok", "ts": 1797300000 }
+    },
+    {
+      "model": "gpt-5.4",
+      "checks": 288,
+      "uptime": 99.9,
+      "bars": "oooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooo",
+      "last": { "status": "ok", "ts": 1797300000 }
+    },
+    {
+      "model": "gemini-3-pro",
+      "checks": 288,
+      "uptime": 99.6,
+      "bars": "ooooooooooooooooooooooooooooowoooooooooooooooooooooooooooooooooooooooooo",
+      "last": { "status": "ok", "ts": 1797300000 }
+    },
+    {
+      "model": "deepseek-v3.2",
+      "checks": 288,
+      "uptime": 100.0,
+      "bars": "oooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooo",
+      "last": { "status": "ok", "ts": 1797300000 }
+    },
+    {
+      "model": "kimi-k2.5",
+      "checks": 288,
+      "uptime": 99.7,
+      "bars": "oooooooooooooooooooooooooooooooooooooooooooowooooooooooooooooooooooooooo",
+      "last": { "status": "ok", "ts": 1797300000 }
+    }
+  ]
+}

@@ -1,0 +1,35 @@
+SavorHeart API Flagship Homepage UI & WebGL General-Relativistic Black Hole Engine
+Copyright (C) 2026 SavorHeart (https://www.savorheart.com) / Utham27
+
+Original Author & Prior Art Declaration
+=======================================
+This repository publishes the original source code, shader algorithms, visual design
+tokens, layout system, and interactive animations created for SavorHeart API
+(赏心 API — https://www.savorheart.com).
+
+Licensing & Attribution Requirements (GNU AGPL-3.0)
+===================================================
+This software is licensed under the GNU Affero General Public License v3.0 (AGPL-3.0).
+A full copy of the license is included in the LICENSE file.
+
+In summary, if you copy, adapt, host, or deploy any portion of this UI, CSS design
+tokens, GLSL black hole shader, or interactive animations on a public website or
+network service (including commercial API gateways, SaaS platforms, or landing pages):
+
+  1. You MUST retain all original copyright notices, license notices, and attribution
+     to SavorHeart / Utham27 (https://github.com/Utham27/savorheart-ui).
+  2. You MUST license your modified or derivative frontend under GNU AGPL-3.0.
+  3. Under Section 13 of GNU AGPL-3.0 (Remote Network Interaction), you MUST provide
+     all users interacting with your website over a network with a prominent, free
+     opportunity to download the complete Corresponding Source of your modified UI.
+
+Unattributed copying, removal of license/copyright notices, or proprietary/closed-source
+deployment of derivative frontends violates GNU AGPL-3.0 and constitutes copyright
+infringement.
+
+Third-Party Trademarks
+======================
+AI model provider logos inside `logos/` remain the trademarks and property of their
+respective owners and are used purely for nominative identification in the demo UI.
+The SavorHeart brand name, mascot mark (`brand/logo.png`), and domain (`savorheart.com`)
+remain the exclusive property of SavorHeart.
