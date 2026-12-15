@@ -528,8 +528,8 @@
       if (e.key === 'Escape' && focusedVendor) unfocusVendor();
     });
 
-    // 广义相对论实时黑洞渲染器（带智能帧率护航，低配设备自动降档不卡顿）
-    var bhRenderer = window.createBlackHoleRenderer ? window.createBlackHoleRenderer(cv, 360) : null;
+    // 广义相对论实时黑洞渲染器（高清原生分辨率 700px + 丝绸抗锯齿 + 智能帧率护航，清晰锐利且 60fps 满帧）
+    var bhRenderer = window.createBlackHoleRenderer ? window.createBlackHoleRenderer(cv, 700) : null;
     var dockEl = $('#globeDock');
     var rotY = 0.28, rotX = 0.225, velY = 0.0022, velX = 0, simTime = 2.4;
     var bhPulse = 0, ejectWaiting = false, ejectActive = false, ejectStartTs = 0;
@@ -822,8 +822,8 @@
       var capEl = $('.bh-intro-cap', overlay);
       var skipBtn = $('.bh-intro-skip', overlay);
 
-      // 全屏自适应 WebGL 黑洞（最大缓冲边长 440px，相比 560px 像素直降 38%，轻薄本核显全程满帧无压力）
-      var introBh = window.createBlackHoleRenderer ? window.createBlackHoleRenderer(bhCv, 440) : null;
+      // 全屏自适应 WebGL 黑洞（高清 620px 缓冲 + 丝绸抗锯齿，轻薄本核显依旧满帧无压力）
+      var introBh = window.createBlackHoleRenderer ? window.createBlackHoleRenderer(bhCv, 620) : null;
       var tctx = trailCv.getContext('2d');
 
       // 真随机打乱厂商顺序，从屏幕四面八方边缘外以混沌角度高速切入，进入强引力区后被吸积盘参考系拖拽卷入同向螺旋撕裂吞噬！

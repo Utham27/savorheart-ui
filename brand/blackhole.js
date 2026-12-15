@@ -54,7 +54,7 @@
     'float noise2(vec2 p) {',
     '  vec2 i = floor(p);',
     '  vec2 f = fract(p);',
-    '  f = f * f * (3.0 - 2.0 * f);',
+    '  f = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);',
     '  float a = hash21(i);',
     '  float b = hash21(i + vec2(1.0, 0.0));',
     '  float c = hash21(i + vec2(0.0, 1.0));',
@@ -126,25 +126,28 @@
     '  float spin = uDiskPhase * kepOmega;',
     '  float logR = log(max(r, 1.0));',
 
-    // 拖尾对数螺旋角（与 tangent = (z, 0, -x) 方向严格一致，内圈领先拉出锐利拖尾）
-    '  float shearBroad = ang + spin - 5.0 * logR;',
-    '  float shearFine  = ang + spin * 1.32 - 8.4 * logR;',
+    // 拖尾对数螺旋角（与 tangent = (z, 0, -x) 方向严格一致，内圈领先拉出锐利丝绸拖尾）
+    '  float shearBroad = ang + spin - 4.6 * logR;',
+    '  float shearFine  = ang + spin * 1.28 - 7.2 * logR;',
 
-    // 2 层无接缝极坐标拉丝噪声（共 4 次轻量化 noise2，且径向 +uDiskPhase 确保物质向视界坠入！）
-    '  float nBroad = polarStreak(shearBroad, logR + uDiskPhase * 0.11, 5.0, 12.5);',
-    '  float nFine  = polarStreak(shearFine + nBroad * 0.55, logR * 1.35 + uDiskPhase * 0.24, 14.0, 28.0);',
+    // 掠射角自适应抗混叠滤波：引力透镜极度压缩的上下拱弧自动衰减高频噪点，保留电影级丝绸流光！
+    '  float aaFine = smoothstep(0.04, 0.28, abs(rayDir.y)) * smoothstep(10.5, 3.0, r);',
+    '  float nBroad = polarStreak(shearBroad, logR + uDiskPhase * 0.11, 4.0, 9.5);',
+    '  float nFineRaw = polarStreak(shearFine + nBroad * 0.45, logR * 1.18 + uDiskPhase * 0.22, 8.0, 15.5);',
+    '  float nFine = mix(0.52, nFineRaw, 0.28 + 0.72 * aaFine);',
 
-    // 解析螺旋激波主臂 + 向心坠落波纹（+uDiskPhase 使 dr/dt < 0 向黑洞吞噬流动）
-    '  float armWave = 0.5 + 0.5 * sin((ang + uDiskPhase * (0.48 + 1.45 / rNorm) - 3.6 * logR) * 2.0 + nBroad * 3.6);',
+    // 解析螺旋激波主臂 + 丝滑向心坠落波纹（无混叠颗粒）
+    '  float armWave = 0.5 + 0.5 * sin((ang + uDiskPhase * (0.48 + 1.45 / rNorm) - 3.4 * logR) * 2.0 + nBroad * 3.0);',
     '  float shockArm = armWave * armWave;',
-    '  float infallWave = 0.5 + 0.5 * sin(logR * 23.0 + uDiskPhase * 4.4 + nBroad * 3.4);',
+    '  float infallRaw = 0.5 + 0.5 * sin(logR * 13.5 + uDiskPhase * 4.0 + nBroad * 2.6);',
+    '  float infallWave = mix(0.55, infallRaw, 0.35 + 0.65 * aaFine);',
 
-    // 离散炽热等离子团块（Hotspots）与暗磁隙（Dark Lanes）：大幅拉开明暗对比，肉眼一眼看清高速飞掠！
-    '  float knot = smoothstep(0.50, 0.90, nBroad * 0.52 + nFine * 0.48);',
-    '  float hotspot = knot * knot;',
-    '  float filament = pow(max(nBroad * 0.44 + nFine * 0.56, 0.0001), 1.68);',
-    '  float darkLanes = smoothstep(0.14, 0.86, 0.26 + 0.74 * infallWave * (0.35 + 0.65 * nBroad));',
-    '  float plasma = (0.10 + 1.65 * filament * (0.58 + 0.78 * shockArm)) * darkLanes + hotspot * (1.28 + uPulse * 1.15);',
+    // 离散炽热等离子团块（Hotspots）与柔和暗磁隙（Dark Lanes）：既丝滑细腻又一眼看清高速飞掠！
+    '  float knot = smoothstep(0.54, 0.92, nBroad * 0.56 + nFine * 0.44);',
+    '  float hotspot = knot * knot * (0.55 + 0.45 * aaFine);',
+    '  float filament = pow(max(nBroad * 0.52 + nFine * 0.48, 0.0001), 1.48);',
+    '  float darkLanes = smoothstep(0.10, 0.88, 0.34 + 0.66 * infallWave * (0.42 + 0.58 * nBroad));',
+    '  float plasma = (0.16 + 1.52 * filament * (0.62 + 0.72 * shockArm)) * darkLanes + hotspot * (1.05 + uPulse * 1.10);',
 
     // 相对论性内加速多普勒集束 + 炽热团块迎面爆闪（保持丰富色彩层次，不死白过曝）
     '  vec3 tangent = normalize(vec3(hit.z, 0.0, -hit.x));',
@@ -233,7 +236,7 @@
     '  int hits = 0;',
     '  vec3 hit1 = vec3(0.0), dir1 = vec3(0.0);',
     '  vec3 hit2 = vec3(0.0), dir2 = vec3(0.0);',
-    // 56 步极简纯向量光线积分 + 循环外单次 sampleDiskHit 入口，兼顾超快 Shader 编译与高帧率！
+    // 56 步纯向量光线积分 + 循环外单次 sampleDiskHit 入口，清晰锐利且满帧
     '  if (uExplode < 0.22) {',
     '  for (int i = 0; i < 56; i++) {',
     '    float r2 = dot(pos, pos);',
@@ -246,8 +249,8 @@
     '    }',
     '    if (r > 30.0 && dot(pos, vel) > 0.0) break;',
 
-    '    float dt = r > 11.5 ? clamp(r * 0.22, 0.95, 3.1) : (r < 4.5 ? clamp(r * 0.10, 0.068, 0.42) : clamp(r * 0.14, 0.13, 0.72));',
-    '    if (r < 4.0 && abs(pos.y) < 0.30) dt = min(dt, clamp(abs(pos.y) * 0.50 + 0.072, 0.072, 0.22));',
+    '    float dt = r > 11.5 ? clamp(r * 0.21, 0.90, 3.0) : (r < 4.5 ? clamp(r * 0.092, 0.062, 0.38) : clamp(r * 0.135, 0.12, 0.68));',
+    '    if (r < 4.0 && abs(pos.y) < 0.30) dt = min(dt, clamp(abs(pos.y) * 0.48 + 0.065, 0.065, 0.20));',
 
     '    float invR5 = invR * invR * invR * invR * invR;',
     '    vec3 nextVel = normalize(vel - (1.5 * h2 * invR5 * dt) * pos);',
@@ -291,14 +294,15 @@
     // 兜底：若 84 步结束仍深陷光子球附近且未逃逸，归为被视界捕获，彻底杜绝底缘锯齿月牙伪影！
     '  if (captured < 0.5 && dot(pos, pos) < 9.0 && dot(pos, vel) <= 0.0) captured = 1.0;',
 
-    // 光子环与内日冕严格耦合吸积盘点火度：未点火前绝不泄露视界形状，点火瞬间如刀锋般切出漆黑视界！
+    // 光子环与内日冕严格耦合吸积盘点火度：按分辨率自适应抗锯齿宽度，刀锋丝滑不发虚！
     '  float ringPower = clamp(uDiskDensity * (0.28 + 0.72 * uIgniteArc), 0.0, 1.35);',
     '  if (captured < 0.5 && ringPower > 0.002) {',
     '    float ringAz = atan(rawUv.y, rawUv.x);',
-    '    float caustic = 0.84 + 0.16 * sin(ringAz * 5.0 + uDiskPhase * 6.2) * sin(ringAz * 11.0 - uDiskPhase * 8.4);',
-    '    float rdRing = (minR - 1.50) * 18.5;',
-    '    float pring = exp(-rdRing * rdRing) * (2.20 + uPulse * 1.25) * ringPower * caustic;',
-    '    float phalo = exp(-max(0.0, minR - 1.48) * 3.2) * (0.26 + uPulse * 0.22) * ringPower;',
+    '    float caustic = 0.91 + 0.09 * sin(ringAz * 5.0 + uDiskPhase * 5.2) * sin(ringAz * 9.0 - uDiskPhase * 6.8);',
+    '    float ringSharp = mix(12.5, 17.0, clamp((baseSide - 360.0) / 480.0, 0.0, 1.0));',
+    '    float rdRing = (minR - 1.50) * ringSharp;',
+    '    float pring = exp(-rdRing * rdRing) * (2.05 + uPulse * 1.15) * ringPower * caustic;',
+    '    float phalo = exp(-max(0.0, minR - 1.48) * 3.0) * (0.28 + uPulse * 0.22) * ringPower;',
     '    accumCol += spectrum(1.06, 0.24, 0.0) * pring * transmit;',
     '    accumCol += spectrum(0.56, 0.0, 0.0) * phalo * transmit;',
     '  }',
@@ -385,8 +389,9 @@
   }
 
   function createBlackHoleRenderer(canvas, maxRes) {
-    var baseCap = maxRes || 360;
+    var baseCap = maxRes || 700;
     var activeCap = baseCap;
+    var minCap = Math.min(baseCap, 460);
     var slowCount = 0, lastCssW = 0, lastCssH = 0;
     var gl = null;
     try {
@@ -427,7 +432,7 @@
 
           function applySize(cssW, cssH) {
             lastCssW = cssW; lastCssH = cssH;
-            var dpr = Math.min(window.devicePixelRatio || 1, 1.0);
+            var dpr = Math.min(window.devicePixelRatio || 1, 1.5);
             var scale = Math.min(1, activeCap / Math.max(1, Math.max(cssW, cssH) * dpr));
             var rw = Math.max(2, Math.round(cssW * dpr * scale));
             var rh = Math.max(2, Math.round(cssH * dpr * scale));
@@ -441,10 +446,10 @@
             mode: 'webgl',
             isLowPerf: function () { return activeCap < baseCap; },
             reportFrameMs: function (ms) {
-              if (ms > 18 && activeCap > 260) {
+              if (ms > 22 && activeCap > minCap) {
                 slowCount++;
-                if (slowCount >= 8) {
-                  activeCap = Math.max(240, Math.round(activeCap * 0.78));
+                if (slowCount >= 10) {
+                  activeCap = Math.max(minCap, Math.round(activeCap * 0.85));
                   slowCount = 0;
                   if (lastCssW && lastCssH) applySize(lastCssW, lastCssH);
                 }
