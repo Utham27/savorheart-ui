@@ -1,13 +1,7 @@
 /*!
  * SavorHeart API Flagship UI (https://www.savorheart.com)
  * Copyright (C) 2026 SavorHeart / Utham27
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU Affero General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * Original authorship & live reference: https://www.savorheart.com
+ * Licensed under GNU AGPL-3.0. See LICENSE and NOTICE for details.
  */
 /* 全站设计 token（视觉重构 v4：「澄明 · 旗舰版 CLARITY FLAGSHIP」）。
  * 所有页面（首页、控制台 SPA、智商检测、画布入口）共用本变量表。
@@ -108,8 +102,8 @@
   --hero-glow-3: rgba(108, 212, 226, .14);
   --arc-1: rgba(36, 81, 230, .14);
   --arc-2: rgba(18, 20, 26, .065);
-  --glass: rgba(250, 249, 246, .84);
-  --scrim: rgba(14, 16, 24, .42);
+  --glass: rgba(250, 249, 246, .88);
+  --scrim: rgba(14, 16, 24, .54);
   --edge: inset 0 1px 0 rgba(255, 255, 255, .88);
   --shadow-xs: 0 1px 2px rgba(15, 18, 28, .04);
   --shadow-sm: 0 1px 2px rgba(15, 18, 28, .035), 0 6px 16px -6px rgba(15, 18, 28, .07);
@@ -170,8 +164,8 @@
   --hero-glow-3: rgba(64, 214, 206, .12);
   --arc-1: rgba(145, 182, 255, .20);
   --arc-2: rgba(255, 255, 255, .07);
-  --glass: rgba(9, 11, 16, .82);
-  --scrim: rgba(0, 0, 0, .64);
+  --glass: rgba(9, 11, 16, .88);
+  --scrim: rgba(0, 0, 0, .74);
   --edge: inset 0 1px 0 rgba(255, 255, 255, .06);
   --shadow-xs: 0 1px 2px rgba(0, 0, 0, .44);
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, .42), 0 6px 16px -6px rgba(0, 0, 0, .58);
@@ -183,10 +177,6 @@
 
 /* ===== 主题二：Gemini 彩 · 日间（冷光星瓷 × 蓝紫粉绿四色星辉） ===== */
 :root[data-palette="gemini"] {
-  --font-display: "SF Pro Display", "Segoe UI Variable Display", "PingFang SC", "HarmonyOS Sans SC", "Microsoft YaHei UI", sans-serif;
-  --display-weight: 680;
-  --display-tracking: -.03em;
-
   --bg: #f6f8fd;
   --bg-2: #edf1fb;
   --surface: #ffffff;
@@ -362,8 +352,8 @@
   --hero-glow-3: rgba(196, 138, 96, .12);
   --arc-1: rgba(201, 100, 66, .20);
   --arc-2: rgba(42, 34, 24, .08);
-  --glass: rgba(250, 248, 243, .86);
-  --scrim: rgba(36, 28, 18, .42);
+  --glass: rgba(250, 248, 243, .88);
+  --scrim: rgba(36, 28, 18, .54);
   --edge: inset 0 1px 0 rgba(255, 255, 255, .88);
   --shadow-xs: 0 1px 2px rgba(64, 44, 20, .05);
   --shadow-sm: 0 1px 2px rgba(64, 44, 20, .045), 0 6px 16px -6px rgba(64, 44, 20, .08);
@@ -382,8 +372,8 @@
   --border: rgba(246, 238, 224, .09);
   --border-2: rgba(246, 238, 224, .18);
   --text: #f5f2ea;
-  --text-2: #c6c1b5;
-  --text-3: #999487;
+  --text-2: #cfc9bc;
+  --text-3: #b0aa9c;
   --primary: #e48a6b;
   --primary-2: #f1bc98;
   --primary-strong: #ee9e82;
@@ -423,14 +413,266 @@
   --hero-glow-3: rgba(196, 120, 86, .12);
   --arc-1: rgba(228, 138, 107, .25);
   --arc-2: rgba(246, 238, 224, .08);
-  --glass: rgba(21, 20, 18, .84);
-  --scrim: rgba(8, 7, 5, .64);
+  --glass: rgba(21, 20, 18, .88);
+  --scrim: rgba(8, 7, 5, .74);
   --edge: inset 0 1px 0 rgba(255, 248, 235, .06);
   --shadow-xs: 0 1px 2px rgba(0, 0, 0, .38);
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, .36), 0 6px 16px -6px rgba(0, 0, 0, .48);
   --shadow: 0 1px 2px rgba(0, 0, 0, .32), 0 14px 34px -14px rgba(0, 0, 0, .64);
   --shadow-lg: 0 2px 6px rgba(0, 0, 0, .34), 0 26px 64px -20px rgba(0, 0, 0, .74);
   --shadow-xl: 0 4px 12px rgba(0, 0, 0, .38), 0 40px 92px -26px rgba(0, 0, 0, .86);
+}
+
+/* ===== 主题四：翡翠森境 · 日间（清润玉白 × 松石翠绿 #0d9488 / #059669） ===== */
+:root[data-palette="emerald"] {
+  --code-bg: #0f1b18;
+  --code-ink: #e4f5ef;
+  --code-dim: #7b9a90;
+  --code-line: rgba(210, 245, 232, .09);
+  --code-k: #5eead4;
+  --code-s: #86efac;
+  --code-f: #fde68a;
+  --code-v: #7dd3fc;
+
+  --bg: #f4faf8;
+  --bg-2: #eaf4f0;
+  --surface: #ffffff;
+  --surface-2: #eef7f4;
+  --surface-3: #dfefe9;
+  --border: rgba(12, 52, 42, .095);
+  --border-2: rgba(12, 52, 42, .18);
+  --text: #0f211c;
+  --text-2: #365249;
+  --text-3: #5e7c73;
+  --primary: #0d9488;
+  --primary-2: #10b981;
+  --primary-strong: #059669;
+  --primary-text: #047857;
+  --primary-ink: #ffffff;
+  --primary-soft: rgba(13, 148, 136, .11);
+  --primary-soft-2: rgba(5, 150, 105, .19);
+  --glow: rgba(13, 148, 136, .28);
+  --grad: linear-gradient(112deg, #047857 0%, #0d9488 52%, #10b981 100%);
+  --btn-bg: linear-gradient(135deg, #0d9488 0%, #059669 100%);
+  --btn-bg-hover: linear-gradient(135deg, #0f766e 0%, #047857 100%);
+  --ok: #059669;
+  --warn: #b45309;
+  --bad: #dc2626;
+  --info: #0284c7;
+  --ok-soft: rgba(5, 150, 105, .11);
+  --warn-soft: rgba(180, 83, 9, .11);
+  --bad-soft: rgba(220, 38, 38, .10);
+  --info-soft: rgba(2, 132, 199, .11);
+
+  --mode-token-bg: rgba(13, 148, 136, .12);
+  --mode-token-ink: #0f766e;
+  --mode-call-bg: rgba(5, 150, 105, .12);
+  --mode-call-ink: #047857;
+  --mode-media-bg: rgba(2, 132, 199, .115);
+  --mode-media-ink: #0369a1;
+  --mode-warn-bg: rgba(180, 83, 9, .12);
+  --mode-warn-ink: #92400e;
+
+  --surface-tint: radial-gradient(120% 90% at 50% 0%, rgba(13, 148, 136, .07), transparent 68%);
+  --card-hover-border: rgba(13, 148, 136, .42);
+  --bezel: rgba(13, 148, 136, .065);
+  --orb-glass: rgba(255, 255, 255, .90);
+  --stage-bg: radial-gradient(60% 65% at 50% 48%, rgba(13, 148, 136, .13), rgba(16, 185, 129, .08) 52%, #eff8f5 100%);
+  --hero-glow-1: rgba(13, 148, 136, .18);
+  --hero-glow-2: rgba(5, 150, 105, .15);
+  --hero-glow-3: rgba(45, 212, 191, .14);
+  --arc-1: rgba(13, 148, 136, .22);
+  --arc-2: rgba(12, 52, 42, .08);
+  --glass: rgba(244, 250, 248, .88);
+  --scrim: rgba(10, 28, 24, .54);
+  --edge: inset 0 1px 0 rgba(255, 255, 255, .90);
+  --shadow-xs: 0 1px 2px rgba(10, 48, 38, .05);
+  --shadow-sm: 0 1px 2px rgba(10, 48, 38, .045), 0 6px 16px -6px rgba(10, 48, 38, .08);
+  --shadow: 0 1px 2px rgba(10, 48, 38, .04), 0 14px 32px -14px rgba(10, 48, 38, .11);
+  --shadow-lg: 0 2px 6px rgba(10, 48, 38, .04), 0 24px 60px -20px rgba(10, 48, 38, .14);
+  --shadow-xl: 0 4px 10px rgba(10, 48, 38, .05), 0 36px 84px -26px rgba(10, 48, 38, .20);
+}
+
+/* ===== 主题四：翡翠森境 · 夜间（深林曜黑 × 流光翠绿 #34d399） ===== */
+:root.dark[data-palette="emerald"] {
+  --bg: #081210;
+  --bg-2: #0d1a17;
+  --surface: #12231f;
+  --surface-2: #182e29;
+  --surface-3: #203b35;
+  --border: rgba(209, 250, 229, .09);
+  --border-2: rgba(209, 250, 229, .18);
+  --text: #ecfdf5;
+  --text-2: #b5d8cb;
+  --text-3: #83ab9d;
+  --primary: #34d399;
+  --primary-2: #2dd4bf;
+  --primary-strong: #10b981;
+  --primary-text: #6ee7b7;
+  --primary-ink: #052019;
+  --primary-soft: rgba(52, 211, 153, .15);
+  --primary-soft-2: rgba(52, 211, 153, .24);
+  --glow: rgba(52, 211, 153, .34);
+  --grad: linear-gradient(112deg, #10b981 0%, #34d399 50%, #5eead4 100%);
+  --btn-bg: linear-gradient(135deg, #34d399 0%, #10b981 100%);
+  --btn-bg-hover: linear-gradient(135deg, #6ee7b7 0%, #34d399 100%);
+  --ok: #34d399;
+  --warn: #fbbf24;
+  --bad: #fb7185;
+  --info: #38bdf8;
+  --ok-soft: rgba(52, 211, 153, .14);
+  --warn-soft: rgba(251, 191, 36, .14);
+  --bad-soft: rgba(251, 113, 133, .14);
+  --info-soft: rgba(56, 189, 248, .14);
+
+  --mode-token-bg: rgba(52, 211, 153, .16);
+  --mode-token-ink: #6ee7b7;
+  --mode-call-bg: rgba(45, 212, 191, .16);
+  --mode-call-ink: #5eead4;
+  --mode-media-bg: rgba(56, 189, 248, .16);
+  --mode-media-ink: #7dd3fc;
+  --mode-warn-bg: rgba(251, 191, 36, .16);
+  --mode-warn-ink: #fde68a;
+
+  --surface-tint: radial-gradient(120% 90% at 50% 0%, rgba(52, 211, 153, .095), transparent 70%);
+  --card-hover-border: rgba(52, 211, 153, .46);
+  --bezel: rgba(209, 250, 229, .055);
+  --orb-glass: rgba(18, 35, 31, .88);
+  --stage-bg: radial-gradient(60% 66% at 50% 48%, rgba(52, 211, 153, .18), rgba(13, 148, 136, .09) 50%, #081210 100%);
+  --hero-glow-1: rgba(52, 211, 153, .22);
+  --hero-glow-2: rgba(45, 212, 191, .15);
+  --hero-glow-3: rgba(16, 185, 129, .14);
+  --arc-1: rgba(52, 211, 153, .26);
+  --arc-2: rgba(209, 250, 229, .08);
+  --glass: rgba(8, 18, 16, .86);
+  --scrim: rgba(3, 9, 8, .75);
+  --edge: inset 0 1px 0 rgba(209, 250, 229, .07);
+}
+
+/* ===== 主题五：深海静谧 · 日间（极地冰白 × 深海天青 #0284c7 / #0369a1） ===== */
+:root[data-palette="ocean"] {
+  --code-bg: #0c1724;
+  --code-ink: #e2eefb;
+  --code-dim: #7b93ad;
+  --code-line: rgba(210, 232, 255, .09);
+  --code-k: #7dd3fc;
+  --code-s: #6ee7b7;
+  --code-f: #fde68a;
+  --code-v: #a5b4fc;
+
+  --bg: #f3f8fc;
+  --bg-2: #e7f1f9;
+  --surface: #ffffff;
+  --surface-2: #ecf4fb;
+  --surface-3: #dceaf6;
+  --border: rgba(12, 45, 78, .095);
+  --border-2: rgba(12, 45, 78, .18);
+  --text: #0c1d30;
+  --text-2: #344e68;
+  --text-3: #5c7894;
+  --primary: #0284c7;
+  --primary-2: #06b6d4;
+  --primary-strong: #0369a1;
+  --primary-text: #075985;
+  --primary-ink: #ffffff;
+  --primary-soft: rgba(2, 132, 199, .11);
+  --primary-soft-2: rgba(3, 105, 161, .19);
+  --glow: rgba(2, 132, 199, .28);
+  --grad: linear-gradient(112deg, #0369a1 0%, #0284c7 52%, #06b6d4 100%);
+  --btn-bg: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
+  --btn-bg-hover: linear-gradient(135deg, #0369a1 0%, #075985 100%);
+  --ok: #059669;
+  --warn: #b45309;
+  --bad: #dc2626;
+  --info: #0284c7;
+  --ok-soft: rgba(5, 150, 105, .11);
+  --warn-soft: rgba(180, 83, 9, .11);
+  --bad-soft: rgba(220, 38, 38, .10);
+  --info-soft: rgba(2, 132, 199, .11);
+
+  --mode-token-bg: rgba(2, 132, 199, .12);
+  --mode-token-ink: #0369a1;
+  --mode-call-bg: rgba(5, 150, 105, .115);
+  --mode-call-ink: #047857;
+  --mode-media-bg: rgba(6, 182, 212, .12);
+  --mode-media-ink: #0e7490;
+  --mode-warn-bg: rgba(180, 83, 9, .12);
+  --mode-warn-ink: #92400e;
+
+  --surface-tint: radial-gradient(120% 90% at 50% 0%, rgba(2, 132, 199, .07), transparent 68%);
+  --card-hover-border: rgba(2, 132, 199, .42);
+  --bezel: rgba(2, 132, 199, .065);
+  --orb-glass: rgba(255, 255, 255, .90);
+  --stage-bg: radial-gradient(60% 65% at 50% 48%, rgba(2, 132, 199, .13), rgba(6, 182, 212, .08) 52%, #edf5fc 100%);
+  --hero-glow-1: rgba(2, 132, 199, .18);
+  --hero-glow-2: rgba(3, 105, 161, .14);
+  --hero-glow-3: rgba(6, 182, 212, .14);
+  --arc-1: rgba(2, 132, 199, .22);
+  --arc-2: rgba(12, 45, 78, .08);
+  --glass: rgba(243, 248, 252, .88);
+  --scrim: rgba(10, 24, 42, .54);
+  --edge: inset 0 1px 0 rgba(255, 255, 255, .90);
+  --shadow-xs: 0 1px 2px rgba(10, 38, 68, .05);
+  --shadow-sm: 0 1px 2px rgba(10, 38, 68, .045), 0 6px 16px -6px rgba(10, 38, 68, .08);
+  --shadow: 0 1px 2px rgba(10, 38, 68, .04), 0 14px 32px -14px rgba(10, 38, 68, .11);
+  --shadow-lg: 0 2px 6px rgba(10, 38, 68, .04), 0 24px 60px -20px rgba(10, 38, 68, .14);
+  --shadow-xl: 0 4px 10px rgba(10, 38, 68, .05), 0 36px 84px -26px rgba(10, 38, 68, .20);
+}
+
+/* ===== 主题五：深海静谧 · 夜间（深渊夜蓝 × 极光冰青 #38bdf8） ===== */
+:root.dark[data-palette="ocean"] {
+  --bg: #070e18;
+  --bg-2: #0b1523;
+  --surface: #101e30;
+  --surface-2: #16273d;
+  --surface-3: #1e334f;
+  --border: rgba(224, 242, 254, .09);
+  --border-2: rgba(224, 242, 254, .18);
+  --text: #f0f9ff;
+  --text-2: #b8d0e8;
+  --text-3: #83a2c0;
+  --primary: #38bdf8;
+  --primary-2: #22d3ee;
+  --primary-strong: #0ea5e9;
+  --primary-text: #7dd3fc;
+  --primary-ink: #061826;
+  --primary-soft: rgba(56, 189, 248, .15);
+  --primary-soft-2: rgba(56, 189, 248, .24);
+  --glow: rgba(56, 189, 248, .34);
+  --grad: linear-gradient(112deg, #0ea5e9 0%, #38bdf8 50%, #67e8f9 100%);
+  --btn-bg: linear-gradient(135deg, #38bdf8 0%, #0ea5e9 100%);
+  --btn-bg-hover: linear-gradient(135deg, #7dd3fc 0%, #38bdf8 100%);
+  --ok: #34d399;
+  --warn: #fbbf24;
+  --bad: #fb7185;
+  --info: #38bdf8;
+  --ok-soft: rgba(52, 211, 153, .14);
+  --warn-soft: rgba(251, 191, 36, .14);
+  --bad-soft: rgba(251, 113, 133, .14);
+  --info-soft: rgba(56, 189, 248, .14);
+
+  --mode-token-bg: rgba(56, 189, 248, .16);
+  --mode-token-ink: #7dd3fc;
+  --mode-call-bg: rgba(52, 211, 153, .15);
+  --mode-call-ink: #6ee7b7;
+  --mode-media-bg: rgba(34, 211, 238, .16);
+  --mode-media-ink: #67e8f9;
+  --mode-warn-bg: rgba(251, 191, 36, .16);
+  --mode-warn-ink: #fde68a;
+
+  --surface-tint: radial-gradient(120% 90% at 50% 0%, rgba(56, 189, 248, .095), transparent 70%);
+  --card-hover-border: rgba(56, 189, 248, .46);
+  --bezel: rgba(224, 242, 254, .055);
+  --orb-glass: rgba(16, 30, 48, .88);
+  --stage-bg: radial-gradient(60% 66% at 50% 48%, rgba(56, 189, 248, .18), rgba(14, 165, 233, .09) 50%, #070e18 100%);
+  --hero-glow-1: rgba(56, 189, 248, .22);
+  --hero-glow-2: rgba(34, 211, 238, .15);
+  --hero-glow-3: rgba(14, 165, 233, .14);
+  --arc-1: rgba(56, 189, 248, .26);
+  --arc-2: rgba(224, 242, 254, .08);
+  --glass: rgba(7, 14, 24, .86);
+  --scrim: rgba(3, 7, 14, .75);
+  --edge: inset 0 1px 0 rgba(224, 242, 254, .07);
 }
 
 /* 切换主题时平滑过渡 */
@@ -440,12 +682,12 @@
 
 /* ===== 主题切换器（首页、智商页、控制台顶栏共用；DOM 由 theme.js 的 Brand.mountSwitch 生成）===== */
 .brand-switch {
-  display: inline-flex; align-items: center; gap: 2px; height: 36px; padding: 3px;
+  display: inline-flex; align-items: center; gap: 1px; height: 34px; padding: 2px;
   border: 1px solid var(--border); border-radius: 999px; background: var(--surface);
   box-shadow: var(--shadow-xs), var(--edge); flex: none;
 }
 .brand-switch button {
-  position: relative; width: 28px; height: 28px; border-radius: 999px; border: 0;
+  position: relative; width: 26px; height: 26px; border-radius: 999px; border: 0;
   background: transparent; color: var(--text-2); cursor: pointer; display: grid; place-items: center; padding: 0;
   transition: color var(--dur-2), background-color var(--dur-2), transform var(--dur-1);
   -webkit-tap-highlight-color: transparent;
@@ -453,9 +695,9 @@
 .brand-switch button:hover { color: var(--text); background: var(--surface-2); }
 .brand-switch button:active { transform: scale(.9); }
 .brand-switch button:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
-.brand-switch button svg { width: 16px; height: 16px; display: block; }
-.brand-switch [data-act="mode"] { margin-right: 5px; }
-.brand-switch [data-act="mode"]::after { content: ""; position: absolute; right: -4px; top: 6px; bottom: 6px; width: 1px; background: var(--border); }
+.brand-switch button svg { width: 15px; height: 15px; display: block; }
+.brand-switch [data-act="mode"] { margin-right: 4px; }
+.brand-switch [data-act="mode"]::after { content: ""; position: absolute; right: -3px; top: 5px; bottom: 5px; width: 1px; background: var(--border); }
 .brand-switch [data-act="mode"] svg { grid-area: 1 / 1; transition: transform .5s var(--spring), opacity .25s var(--ease); }
 .brand-switch .ic-sun { opacity: 0; transform: rotate(-90deg) scale(.4); }
 .brand-switch .ic-moon { opacity: 1; transform: none; }
@@ -466,6 +708,8 @@
 .brand-switch .sw.default { background: linear-gradient(135deg, #14161e 0%, #2451e6 100%); }
 .brand-switch .sw.gemini { background: conic-gradient(from 135deg, #4285f4, #9b72cb, #d96570, #34a853, #4285f4); }
 .brand-switch .sw.claude { background: linear-gradient(135deg, #b85230 10%, #e5ad84 90%); }
+.brand-switch .sw.emerald { background: linear-gradient(135deg, #059669 10%, #34d399 90%); }
+.brand-switch .sw.ocean { background: linear-gradient(135deg, #0369a1 10%, #38bdf8 90%); }
 .brand-switch button[aria-pressed="true"] .sw { transform: scale(.82); }
 .brand-switch button[aria-pressed="true"] .sw::after { opacity: 1; transform: none; }
 @media (prefers-reduced-motion: reduce) {
@@ -475,13 +719,44 @@
 /* 语言切换按钮 <sh-lang> */
 sh-lang { display: inline-flex; flex: none; }
 .sh-lang-btn {
-  display: inline-flex; align-items: center; gap: 5px; height: 36px; padding: 0 12px 0 10px;
+  display: inline-flex; align-items: center; gap: 4px; height: 34px; padding: 0 9px 0 8px;
   border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--text-2);
-  box-shadow: var(--shadow-xs), var(--edge); font: 600 12.5px/1 var(--font-sans, inherit);
+  box-shadow: var(--shadow-xs), var(--edge); font: 600 12px/1 var(--font-sans, inherit);
   cursor: pointer; white-space: nowrap;
   transition: color var(--dur-2), background-color var(--dur-2), border-color var(--dur-2);
   -webkit-tap-highlight-color: transparent;
 }
 .sh-lang-btn:hover { color: var(--text); background: var(--surface-2); border-color: var(--border-2); }
 .sh-lang-btn:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
-.sh-lang-btn svg { display: block; flex: none; }
+.sh-lang-btn svg { display: block; flex: none; width: 14px; height: 14px; }
+
+/* 全站计价单位切换 <sh-ccy>（默认人民币 ¥ / 自由切换美元 $，顶栏紧凑双符样式） */
+sh-ccy { display: inline-flex; flex: none; }
+.sh-ccy-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 2px; height: 34px; padding: 0 9px;
+  border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--text-2);
+  box-shadow: var(--shadow-xs), var(--edge); font: 600 12.5px/1 var(--font-mono, inherit);
+  cursor: pointer; white-space: nowrap;
+  transition: color var(--dur-2), background-color var(--dur-2), border-color var(--dur-2);
+  -webkit-tap-highlight-color: transparent;
+}
+.sh-ccy-btn:hover { color: var(--text); background: var(--surface-2); border-color: var(--border-2); }
+.sh-ccy-btn:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+.sh-ccy-pair { display: inline-flex; align-items: baseline; gap: 1px; }
+.sh-ccy-i { font-style: normal; font-size: 11.5px; font-weight: 500; color: var(--text-3); opacity: .68; transition: color var(--dur-2), opacity var(--dur-2); }
+.sh-ccy-i.on { font-size: 13.5px; font-weight: 800; color: var(--primary-text); opacity: 1; }
+.sh-ccy-sep { font-size: 10.5px; color: var(--text-3); opacity: .45; }
+.sh-ccy-sym { font-size: 13.5px; color: var(--primary-text); font-weight: 700; }
+.sh-ccy-seg {
+  display: inline-flex; align-items: center; gap: 2px; padding: 3px; height: 38px;
+  border-radius: 999px; border: 1px solid var(--border); background: var(--surface-2);
+}
+.sh-ccy-seg button {
+  height: 30px; padding: 0 11px; border: 0; border-radius: 999px; background: none;
+  color: var(--text-2); font: 600 12.5px/1 var(--font-sans, inherit); cursor: pointer; white-space: nowrap;
+  transition: color var(--dur-2), background-color var(--dur-2), box-shadow var(--dur-2);
+}
+.sh-ccy-seg button:hover { color: var(--text); }
+.sh-ccy-seg button[aria-pressed="true"] {
+  background: var(--surface); color: var(--text); box-shadow: var(--shadow-xs), inset 0 0 0 1px var(--border-2);
+}

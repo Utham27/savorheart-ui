@@ -1,22 +1,34 @@
 /*!
- * SavorHeart API Flagship Homepage Interaction, Orbital Provider Galaxy & Supernova Intro
- * Copyright (C) 2026 SavorHeart / Utham27 (https://www.savorheart.com)
- * Licensed under GNU AGPL-3.0. See LICENSE for details.
+ * SavorHeart API Flagship UI (https://www.savorheart.com)
+ * Copyright (C) 2026 SavorHeart / Utham27
+ * Licensed under GNU AGPL-3.0. See LICENSE and NOTICE for details.
  */
 /* 首页交互。没有任何第三方依赖。
  * 性能：
- *   - 星系：星球、卫星都是 DOM 元素，每帧只改 transform / opacity；轨道是 SVG，只在视角变化（拖动、飞近）时重画；
- *     星空画在两张 canvas 上只画一次，视差靠移动整张图层；粒子 canvas 像素比固定 1，飞近时停画；
- *   - 首屏滚出视口或标签页隐藏时整个动画循环停掉；前 2 秒帧时间偏长的设备自动切到精简模式（关粒子和视差）；
- *   - 用户开启“减少动画”时：星系不自转、没有粒子，飞近直接到位。 */
+ *   - 首屏：黑洞是一张 WebGL canvas（/brand/blackhole.js），脚本一执行就开始画，不等任何接口；
+ *     厂商、卫星都是 DOM 元素，每帧只改 transform / opacity，等 /api/pricing 回来后从黑洞里“吐”出来；
+ *   - 首屏要用的接口在 <head> 里就发出去了（theme.js data-home → window.__SH_PRE），这里的 getJSON 按地址认领；
+ *   - 首屏滚出视口或标签页隐藏时整个动画循环停掉；黑洞画完后的下一帧来晚了就自动降分辨率（看帧间隔，不看 render() 的 JS 耗时）；
+ *   - 用户开启“减少动画”时：黑洞只画一帧、厂商不公转。 */
 (function () {
   'use strict';
   var root = document.documentElement;
+  var host = (location.hostname || '').toLowerCase();
+  var isSubsite = false;
+  // 打包后的模块地址（build-app.mjs 写在 <script> 的 data-price / data-notice 上，带内容指纹、长期缓存）；没有就用源码
+  var ME = document.currentScript || {}, BUILT = ME.dataset || {};
   root.classList.add('js');
   var $ = function (s, el) { return (el || document).querySelector(s); };
   var $$ = function (s, el) { return Array.prototype.slice.call((el || document).querySelectorAll(s)); };
-  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var reduce = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce), (update: slow), (monochrome)').matches);
   var canHover = window.matchMedia && window.matchMedia('(hover: hover)').matches;
+  // 默认首次访问采用非阻塞式原地入场（首屏 0ms 可读可点）；仅当地址栏显式携带 ?intro=1 或主动点击重播按钮时才播放全屏开场动画
+  var introForced = /[?&]intro=1(?:&|$)/.test(location.search);
+  var shouldAutoIntro = introForced && !reduce;
+  if (!shouldAutoIntro) {
+    root.classList.remove('bh-intro-active', 'bh-intro-lock', 'bh-intro-ready');
+    if (window.__SH_BH_INTRO) window.__SH_BH_INTRO.play = false;
+  }
   var esc = function (s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   var clamp = function (v, a, b) { return v < a ? a : v > b ? b : v; };
   var lerp = function (a, b, t) { return a + (b - a) * t; };
@@ -25,14 +37,71 @@
   var idle = window.requestIdleCallback || function (f) { return setTimeout(f, 500); };
 
   function getJSON(url, ms) {
+    // 首屏接口已经在 <head> 里提前发了（theme.js data-home），按地址认领，每个只认领一次；超时照旧
+    var pre = window.__SH_PRE && window.__SH_PRE[url];
+    if (pre) {
+      window.__SH_PRE[url] = null;
+      return new Promise(function (resolve, reject) {
+        var t = setTimeout(function () { reject(new Error('timeout')); }, ms || 8000);
+        pre.then(function (v) { clearTimeout(t); resolve(v); }, function (e) { clearTimeout(t); reject(e); });
+      });
+    }
     var ctl = 'AbortController' in window ? new AbortController() : null;
     var timer = ctl && setTimeout(function () { ctl.abort(); }, ms || 8000);
     return fetch(url, { credentials: 'same-origin', signal: ctl && ctl.signal, headers: { Accept: 'application/json' } })
       .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
       .finally(function () { clearTimeout(timer); });
   }
-  /** 美元价格：保留 3 位有效数字（$24.5、$0.0363） */
-  function usd(v) { return '$' + (v >= 1000 ? Math.round(v) : +v.toPrecision(3)); }
+  /* ---------- 计价单位（默认人民币 ¥，支持随时切美元 $；严守国产/海外官方价真实口径） ---------- */
+  var usdRate = 7.2;
+  var bonusRaw = 0;
+  var cmpState = null;
+  var CN_VENDOR_RE = /deepseek|qwen|alibaba|glm|zhipu|kimi|moonshot|minimax|mimo|xiaomi|hunyuan|tencent|stepfun|doubao|bytedance|seedance|seedream|kling|kuaishou|baidu|ernie|wenxin|wan|happywan|happyhorse|vidu|spark/i;
+  function curCcy() { return (window.Brand && typeof window.Brand.ccy === 'function') ? window.Brand.ccy() : 'CNY'; }
+  function isCnModel(m) {
+    if (!m) return false;
+    var l = m.logo;
+    var hay = [m.name, l && l.id, l && l.name, l && l.vendor].filter(Boolean).join(' ');
+    return CN_VENDOR_RE.test(hay);
+  }
+  /** 金额格式化：保留 3 位有效数字（¥267、¥3.2、$40、$0.444） */
+  function fmtAmount(v, ccy) {
+    var c = ccy || curCcy();
+    var sym = c === 'USD' ? '$' : '¥';
+    if (!Number.isFinite(v)) return sym + '0';
+    var abs = Math.abs(v);
+    var num = abs >= 1000 ? Math.round(v) : (abs === 0 ? 0 : +v.toPrecision(3));
+    return sym + num;
+  }
+  /** 站内实付值：CNY 模式 1 单位 = ¥1，USD 模式按真实汇率除以 usdRate */
+  function ourVal(raw, ccy) {
+    var c = ccy || curCcy();
+    return c === 'USD' ? raw / usdRate : raw;
+  }
+  function fmtOur(raw, ccy) { return fmtAmount(ourVal(raw, ccy), ccy); }
+  /** 官方价换算：国产模型底层 off 为人民币，海外模型底层 off 为美元 */
+  function offVal(raw, m, ccy) {
+    var c = ccy || curCcy();
+    var cn = isCnModel(m);
+    if (c === 'USD') return cn ? (raw / usdRate) : raw;
+    return cn ? raw : (raw * usdRate);
+  }
+  function fmtSavePct(realRatio) {
+    var pct = (1 - realRatio) * 100;
+    if (pct <= 0) return '0%';
+    if (pct >= 99.9) return '99.9%';
+    var s = pct >= 90 ? pct.toFixed(1).replace(/\.0$/, '') : String(Math.round(pct));
+    return s + '%';
+  }
+  function renderBonus() {
+    if (bonusRaw > 0) $$('[data-bonus]').forEach(function (el) { el.textContent = '（送 ' + fmtOur(bonusRaw) + '）'; el.hidden = false; });
+  }
+  function refreshCcyUI() {
+    renderBonus();
+    if (cmpState) buildCompare(cmpState.vendors, cmpState.dates);
+    if (galaxy && galaxy.refreshCcy) galaxy.refreshCcy();
+  }
+  if (window.Brand && window.Brand.onCcyChange) window.Brand.onCcyChange(refreshCcyUI);
   /** 倍率 → 折扣（0.08 → “0.8”） */
   function zhe(r) { var z = r * 10; return String(z >= 1 ? +z.toFixed(1) : +z.toFixed(2)); }
   function ago(ts) {
@@ -50,7 +119,6 @@
   window.addEventListener('scroll', onScroll, { passive: true });
   onScroll();
   $('#year').textContent = new Date().getFullYear();
-  $$('[data-rate]').forEach(function (el) { el.hidden = false; });
 
   /* ---------- 窄屏菜单：顶栏放不下导航时，右上角按钮展开 ---------- */
   var menuBtn = $('#navMenu'), mnav = $('#mnav');
@@ -66,9 +134,9 @@
     mnav.addEventListener('click', function (e) { if (e.target.closest('a')) setMenu(false); });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !mnav.hidden) { setMenu(false); menuBtn.focus(); } });
     document.addEventListener('click', function (e) { if (!mnav.hidden && !nav.contains(e.target)) setMenu(false); });
-    // 拉宽到桌面布局时自动收起
+    // 拉宽到桌面布局时自动收起（与 home.css 1121px 断点严格一致）
     if (window.matchMedia) {
-      var wide = window.matchMedia('(min-width: 1201px)');
+      var wide = window.matchMedia('(min-width: 1121px)');
       var onWide = function () { if (wide.matches) setMenu(false); };
       if (wide.addEventListener) wide.addEventListener('change', onWide); else if (wide.addListener) wide.addListener(onWide);
     }
@@ -107,23 +175,54 @@
     links.addEventListener('focusout', function () { navGlide(null); });
   }
 
-  /* ---------- 进场动画 ----------
-   * 内容一开始就是可见的（home.css 里只做轻微位移 + 淡入，不会整块空白）；
-   * 离视口底部还有 25% 屏高时就提前触发，快速滚动也不会看到还没出来的区块。减少动画时直接到位。 */
+  /* ---------- 进场动画（宽容触发 + 视口内与视口上方即时兜底显形，彻底杜绝滚动假隐身） ---------- */
+  var revealEls = $$('.reveal');
   var revealIO = 'IntersectionObserver' in window && !reduce ? new IntersectionObserver(function (ents) {
-    ents.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('in'); revealIO.unobserve(e.target); } });
-  }, { rootMargin: '0px 0px 25% 0px' }) : null;
-  $$('.reveal').forEach(function (el) {
+    ents.forEach(function (e) {
+      if (e.isIntersecting) {
+        e.target.classList.add('in');
+        revealIO.unobserve(e.target);
+      }
+    });
+  }, { rootMargin: '80px 0px 80px 0px', threshold: 0.01 }) : null;
+  function revealVisibleOrPassed() {
+    var cut = window.innerHeight + 60;
+    revealEls.forEach(function (el) {
+      if (el.classList.contains('in')) return;
+      var r = el.getBoundingClientRect();
+      if (r.width === 0 && r.height === 0) return;
+      if (r.top < cut) {
+        el.classList.add('in');
+        if (revealIO) revealIO.unobserve(el);
+      }
+    });
+  }
+  revealEls.forEach(function (el) {
     var sib = el.parentElement ? $$(':scope > .reveal', el.parentElement) : [el];
-    el.style.setProperty('--d', Math.min(sib.indexOf(el), 6) * 0.08 + 's');
+    el.style.setProperty('--d', Math.min(sib.indexOf(el), 6) * 0.06 + 's');
     if (revealIO) revealIO.observe(el); else el.classList.add('in');
   });
-  /** 元素第一次进入视口时执行一次 */
+  if (!reduce) {
+    requestAnimationFrame(revealVisibleOrPassed);
+    setTimeout(revealVisibleOrPassed, 650);
+    setTimeout(revealVisibleOrPassed, 1800);
+    window.addEventListener('scroll', revealVisibleOrPassed, { passive: true });
+    window.addEventListener('resize', revealVisibleOrPassed, { passive: true });
+    window.addEventListener('load', revealVisibleOrPassed);
+  }
+  /** 元素第一次进入视口时执行一次（带立即检查与 2.5s 安全兜底，避免移动浏览器或 overflow-x: clip 下漏触发导致永久「正在读取……」） */
   function onceVisible(el, fn, margin) {
     if (!el) return;
-    if (!('IntersectionObserver' in window)) { fn(); return; }
-    var io = new IntersectionObserver(function (ents) { if (ents[0].isIntersecting) { io.disconnect(); fn(); } }, { rootMargin: margin || '0px' });
+    var ran = false;
+    var run = function () { if (ran) return; ran = true; if (io) io.disconnect(); fn(); };
+    var io = null;
+    if (!('IntersectionObserver' in window)) { run(); return; }
+    var r = el.getBoundingClientRect();
+    var pad = parseInt(margin, 10) || 0;
+    if (r.top < (window.innerHeight || 900) + Math.max(pad, 240) && r.bottom > -240) { run(); return; }
+    io = new IntersectionObserver(function (ents) { if (ents[0] && ents[0].isIntersecting) run(); }, { rootMargin: margin || '0px' });
     io.observe(el);
+    setTimeout(run, 2400);
   }
   /** 元素进出视口时回调 on(true/false) */
   function watchVisible(el, on, margin) {
@@ -168,7 +267,7 @@
     'zhipu ai': '智谱', zhipu: '智谱', tencent: '腾讯', xiaomi: '小米', baidu: '百度', stepfun: '阶跃星辰', iflytek: '讯飞', baichuan: '百川', '01.ai': '零一万物', siliconflow: '硅基流动' };
   function vname(l) { var n = (l && (l.vendor || l.name)) || ''; return VENDOR_ZH[String(n).trim().toLowerCase()] || n; }
   function vendorOf(logos, raw) {
-    // 按 logos.json 的顺序匹配，第一个命中就停；短关键字只做前缀匹配，避免误伤
+    // 按 logos.json 的顺序匹配，第一个命中就停；短关键字只做前缀匹配，避免误伤（和 site/server.py 一致）
     var n = String(raw).toLowerCase(), base = n.slice(n.lastIndexOf('/') + 1);
     for (var i = 0; i < logos.length; i++) {
       var ms = logos[i].match || [];
@@ -177,8 +276,12 @@
     return null;
   }
   var demoDates = {};
+  function logoUrl(file) {
+    try { return new URL('./logos/' + file, document.baseURI).href; }
+    catch (e) { return './logos/' + file; }
+  }
   function fetchDemoCatalog() {
-    var lP = getJSON('../logos/logos.json').then(function (a) { return Array.isArray(a) && a.length ? a : FALLBACK; }).catch(function () { return FALLBACK; });
+    var lP = getJSON('./logos/logos.json').then(function (a) { return Array.isArray(a) && a.length ? a : FALLBACK; }).catch(function () { return FALLBACK; });
     var cP = getJSON('./mock-data/catalog.json').then(function (cat) {
       var list = (cat && Array.isArray(cat.models) ? cat.models : []).map(function (m) {
         var r = m.ratio != null ? m.ratio : 0.2;
@@ -266,12 +369,12 @@
   function logoInner(l, mono) {
     if (!l || !l.file) return '<span class="t">' + esc(((l && l.name) || '?').slice(0, 2)) + '</span>';
     // 彩色 logo 内联成 SVG：个别 logo 有部分用 currentColor，内联后才能跟随日夜变色
-    if (!mono && l.colorful) return '<span class="sv" data-src="./logos/' + esc(l.file) + '"></span>';
-    return '<span class="m" style="--src:url(../logos/' + esc(l.mono || l.file) + ')"></span>';
+    if (!mono && l.colorful) return '<span class="sv" data-src="' + esc(logoUrl(l.file)) + '"></span>';
+    return '<span class="m" style="--src:url(' + esc(logoUrl(l.mono || l.file)) + ')"></span>';
   }
   var svgCache = {};
   function inlineSvgs(box) {
-    // 文件来自本站 ./logos/（部署前已清理过脚本和事件属性），这里再兜底检查一次
+    // 文件来自本站 /logos/（部署前已清理过脚本和事件属性），这里再兜底检查一次
     $$('.sv[data-src]', box).forEach(function (el) {
       var src = el.getAttribute('data-src');
       el.removeAttribute('data-src');
@@ -279,6 +382,58 @@
       svgCache[src].then(function (t) { if (/^\s*<svg[\s>]/.test(t) && !/<script|<foreignObject|\son\w+\s*=/i.test(t)) el.innerHTML = t; });
     });
   }
+
+  /* 首屏常驻黑洞的清晰度预算：按总像素数封顶（显卡耗时只跟总像素数成正比）。
+   * 48 万像素在 AMD 核显上实测每帧约 5 毫秒（原来长边 700 封顶时 3.4～4.6 毫秒），画面放大倍数从 2.1～2.6 降到 1.7 左右。
+   * 想更清晰就调大 pixels，代价按比例涨；卡了会自动一档档降到 minPixels（原来最低档的水平）。 */
+  var isLite = document.documentElement.getAttribute('data-lite') === '1';
+  var BH_STAGE_OPTS = isLite ? { pixels: 200000, minPixels: 110000 } : { pixels: 480000, minPixels: 162000 };
+
+  /* ---------- 黑洞先画 ----------
+   * 黑洞本身不需要任何数据：脚本一执行就开始画，厂商节点等价格接口回来后由 buildConstellationGlobe 接手同一个渲染器。
+   * （原来渲染器在拿到价格之后才创建，接口慢的时候首屏右侧一直是空的。） */
+  var earlyBh = (function () {
+    var gx0 = $('#gx'), cv0 = $('#globeCanvas');
+    if (!gx0 || !cv0 || !window.createBlackHoleRenderer) return null;
+    if (shouldAutoIntro) return null;   // 主动触发全屏开屏动画时由全屏舞台接管
+    var r = window.createBlackHoleRenderer(cv0, 700, BH_STAGE_OPTS);
+    var st = { simTime: 2.4, rotY: 0.28, waited: 0 };   // 起始相位和星系循环的初值一致
+    var raf0 = 0, last = 0, lastDraw = 0, done = false, t0 = performance.now();
+    function draw() {
+      var w = cv0.clientWidth || gx0.clientWidth, h = cv0.clientHeight || gx0.clientHeight;
+      if (!w || !h) return;
+      r.resize(w, h);
+      r.render({
+        diskPhase: st.simTime, yaw: st.rotY, tilt: 0.225,
+        pal: root.getAttribute('data-palette') || 'default', dark: root.classList.contains('dark'),
+        pulse: 0, vignette: 1.0, diskSpread: 1.0, diskDensity: 1.0, diskTemp: 1.0, igniteArc: 1.0, shockWave: 0.0, starVis: 1.0
+      });
+    }
+    function step(now) {
+      raf0 = 0;
+      if (done) return;
+      var dt = last ? clamp((now - last) * 0.001, 0, 0.05) : 0.016;
+      last = now;
+      st.rotY += dt * 0.12;   // 按时间走（60Hz 下等于原来每帧 0.0020）
+      st.simTime += dt * 0.92;
+      if (now - lastDraw >= 28) { lastDraw = now; draw(); }
+      // 接口迟迟不回也不一直空转：15 秒后停在最后一帧
+      if (now - t0 < 15000) raf0 = requestAnimationFrame(step);
+    }
+    draw();
+    if (!reduce) raf0 = requestAnimationFrame(step);
+    return {
+      renderer: r,
+      /** 交接：停掉这里的循环，返回当前相位（星系循环从同一帧接着画）和已经空转了多久 */
+      handoff: function () {
+        done = true;
+        if (raf0) cancelAnimationFrame(raf0);
+        raf0 = 0;
+        st.waited = performance.now() - t0;
+        return st;
+      }
+    };
+  })();
 
   var galaxy = null;
   function buildConstellationGlobe(logos, vendors, models, usage) {
@@ -310,7 +465,7 @@
       if (m.ratio != null && m.ratio > 0 && m.ratio < 1 && !m.ultraOnly) {
         return zhe(m.ratio) + (window.SH_LANG === 'en' ? 'x' : ' 折');
       }
-      if (m.prices && m.prices.length) return usd(m.prices[0].our);
+      if (m.prices && m.prices.length) return fmtOur(m.prices[0].our);
       return '';
     }
 
@@ -327,7 +482,14 @@
       return ra - rb || b.models.length - a.models.length;
     }).slice(0, window.innerWidth <= 640 ? 14 : 18);
 
-    if (!vList.length) { root.classList.remove('bh-intro-lock', 'bh-intro-ready'); hero.classList.add('ready'); return; }
+    if (!vList.length) {
+      // 没有任何厂商可展示：先画的黑洞停在当前这一帧
+      if (earlyBh) { earlyBh.handoff(); earlyBh = null; }
+      root.classList.remove('bh-intro-lock', 'bh-intro-ready'); hero.classList.add('ready'); return;
+    }
+
+    /* 内圈半径是外圈的几成。再小图标就压到黑洞上了，再大内外圈会挤在一起。 */
+    var ORBIT_INNER = 0.72;
 
     var selVendor = vList[0];
     var focusedVendor = null, selMoon = null;
@@ -335,12 +497,15 @@
     var vendorNodes = [];
     nodesBox.innerHTML = '';
 
-    // 全部可调用厂商沿黑洞外围引力轨道公转（与黑洞吸积盘同倾角，环绕而不遮挡中心事件视界）
+    // 全部可调用厂商沿黑洞外围引力轨道公转：内外两条同心轨道，和吸积盘在同一个平面上。
+    // 调用金额高的前一半放内圈（vList 已按金额排好）；一圈分成 N 格，内外圈一格隔一格错开，
+    // 整圈一起转，相邻两家始终隔着一格（原来两条轨道上下错开，在左右两端交叉，图标会整个叠住）。
+    var nV = vList.length, nInner = Math.ceil(nV / 2);
     vList.forEach(function (v, idx) {
-      var orbitAngle = (idx / Math.max(1, vList.length)) * Math.PI * 2 + 0.18;
-      var ring = idx % 2 === 0 ? 1 : -1;
-      var tiltOff = ring * 0.24;
-      var radiusScale = idx % 2 === 0 ? 1.0 : 0.90;
+      var inner = idx < nInner;
+      var slot = inner ? idx * 2 : (idx - nInner) * 2 + 1;
+      var orbitAngle = (slot / Math.max(1, nV)) * Math.PI * 2 + 0.18;
+      var radiusScale = inner ? ORBIT_INNER : 1.0;
 
       // 该厂商下按站内真实消费排序的 Top 6 去重代表模型（供行星带卫星展开）
       var sortedMs = v.models.slice().sort(function (a, b) {
@@ -386,20 +551,34 @@
       nodesBox.appendChild(vb);
       vendorNodes.push({
         el: vb, vendor: v, topMs: satMs.slice(0, 3), satMs: satMs, minRatio: minRatio,
-        angle: orbitAngle, tiltOff: tiltOff, rScale: radiusScale
+        angle: orbitAngle, rScale: radiusScale, rxOff: 0, ryOff: 0,
+        labelLen: vname(v.logo).length
       });
     });
     inlineSvgs(nodesBox);
+
+    var VISUAL_VENDORS = { midjourney: 1, kling: 1, doubao: 1, gemini: 1, stability: 1, flux: 1, qwen: 1, openai: 1, minimax: 1, suno: 1 };
+    var VISUAL_MODEL_RE = /(?:seedance|seedream|seededit|seedvr|kling|wan\d|wan-|wanx|veo|sora|hailuo|mj[_-\d]|midjourney|niji|image|imagen|banana|dall-e|flux|suno|lyria|flow-music|seed-audio|cogview|cogvideo|kolors|stable-diffusion|sdxl|sd3|happywan|happy-horse|happyhorse|minimax-h3|video)/i;
+    function isVisualTarget(v, m) {
+      if (m && VISUAL_MODEL_RE.test(m.name || '')) return true;
+      var id = v && v.logo && String(v.logo.id || '').toLowerCase();
+      if (id && VISUAL_VENDORS[id]) {
+        if (id === 'midjourney' || id === 'kling' || id === 'doubao' || id === 'gemini' || id === 'stability' || id === 'flux' || id === 'suno') return true;
+        if (v && Array.isArray(v.models) && v.models.some(function (x) { return VISUAL_MODEL_RE.test(x.name || ''); })) return true;
+      }
+      return false;
+    }
 
     function renderDock(v, m) {
       if (!v) return;
       var vn = vendorNodes.filter(function (x) { return x.vendor.logo.id === v.logo.id; })[0];
       var l = v.logo;
       var en = window.SH_LANG === 'en';
+      var showCanvas = isVisualTarget(v, m);
       if (gdLogo) { gdLogo.innerHTML = logoInner(l); inlineSvgs(gdLogo); }
 
       if (m) {
-        // 选中了具体模型卫星：展示实时价格、折扣、一键复制与模型广场直达
+        // 选中了具体模型卫星：展示实时价格、折扣、一键复制、模型广场直达，生图/视频厂商额外提供无限画布直达
         if (gdVendor) gdVendor.textContent = m.name;
         var cut = m.ratio != null && m.ratio < 1 && !m.ultraOnly;
         if (gdMetrics) {
@@ -413,7 +592,9 @@
           if (m.prices && m.prices.length) {
             gdModels.innerHTML = '<div class="gd-price-row">' + m.prices.map(function (p) {
               var lab = p.unit === 'token' ? p.label + '/M' : p.label;
-              return '<span class="gd-price-pill"><span>' + esc(lab) + '</span><b>' + usd(p.our) + '</b>' + (cut ? '<s>' + usd(p.off) + '</s>' : '') + '</span>';
+              var ourD = ourVal(p.our), offD = offVal(p.off, m);
+              var showOff = cut || (offD > ourD * 1.02);
+              return '<span class="gd-price-pill"><span>' + esc(lab) + '</span><b>' + fmtAmount(ourD) + '</b>' + (showOff ? '<s>' + fmtAmount(offD) + '</s>' : '') + '</span>';
             }).join('') + '</div>';
           } else {
             gdModels.innerHTML = '<div class="gd-price-row"><span class="gd-price-pill"><span>' + (en ? 'Pricing' : '价格') + '</span><b>' + (en ? 'See hub' : '见模型广场') + '</b></span></div>';
@@ -422,10 +603,11 @@
         if (gdActions) {
           gdActions.innerHTML =
             '<button type="button" class="gd-link" data-copy-model="' + esc(m.name) + '">' + (en ? 'Copy' : '复制') + '</button>' +
-            '<a class="gd-link" target="_blank" rel="noopener" href="https://www.savorheart.com/pricing?m=' + encodeURIComponent(m.name) + '">' + (en ? 'Details →' : '查价 →') + '</a>';
+            '<a class="gd-link" target="_blank" rel="noopener" href="https://www.savorheart.com/pricing?m=' + encodeURIComponent(m.name) + '">' + (en ? 'Details →' : '查价 →') + '</a>' +
+            (showCanvas ? '<a class="gd-link gd-link-accent" target="_blank" rel="noopener" href="https://www.savorheart.com/canvas/">' + (en ? 'Try Canvas →' : '去无限画布体验 →') + '</a>' : '');
         }
       } else {
-        // 默认态：展示选中厂商概览 + Top 3 热门模型直达
+        // 默认态：展示选中厂商概览 + Top 3 热门模型直达（生图/视频厂商同时附带去无限画布体验按钮）
         if (gdVendor) gdVendor.textContent = vname(l);
         if (gdMetrics) {
           var vmt = [];
@@ -443,6 +625,7 @@
         if (gdActions) {
           var qv = (l && (l.name || l.id)) || '';
           gdActions.innerHTML =
+            (showCanvas ? '<a class="gd-link gd-link-accent" target="_blank" rel="noopener" href="https://www.savorheart.com/canvas/">' + (en ? 'Try Canvas →' : '去无限画布体验 →') + '</a>' : '') +
             '<a class="gd-link" target="_blank" rel="noopener" href="https://www.savorheart.com/pricing?vendor=' + encodeURIComponent(qv) + '">' +
             (en ? 'Explore →' : '查看全部 →') + '</a>';
         }
@@ -528,12 +711,18 @@
       if (e.key === 'Escape' && focusedVendor) unfocusVendor();
     });
 
-    // 广义相对论实时黑洞渲染器（高清原生分辨率 700px + 丝绸抗锯齿 + 智能帧率护航，清晰锐利且 60fps 满帧）
-    var bhRenderer = window.createBlackHoleRenderer ? window.createBlackHoleRenderer(cv, 700) : null;
+    // 广义相对论实时黑洞渲染器（总像素封顶 48 万，见 BH_STAGE_OPTS + 丝绸抗锯齿 + 智能帧率护航）
+    // 接手脚本一开始就在画的那个渲染器（同一张 canvas 只能有一个 WebGL 上下文）；播开屏动画时没有先画，这里才创建
+    var early = earlyBh ? earlyBh.handoff() : null;
+    var bhRenderer = earlyBh ? earlyBh.renderer : (window.createBlackHoleRenderer ? window.createBlackHoleRenderer(cv, 700, BH_STAGE_OPTS) : null);
+    earlyBh = null;
     var dockEl = $('#globeDock');
     var rotY = 0.28, rotX = 0.225, velY = 0.0022, velX = 0, simTime = 2.4;
+    if (early) { rotY = early.rotY; simTime = early.simTime; }
     var bhPulse = 0, ejectWaiting = false, ejectActive = false, ejectStartTs = 0;
     var lastTs = 0, lastBhRender = 0, bhSkipTick = 0;
+    // 自动降档用：上一帧的时间戳、这台屏幕的正常帧间隔（取见过的最小值）、黑洞是不是刚画过
+    var prevRaf = 0, baseGap = Infinity, gapSeen = 0, bhMeasure = false;
     var dragging = false, down = null, moved = false, paused = !!reduce;
     var visible = true, running = false, raf = 0;
 
@@ -579,10 +768,12 @@
       lastTs = now;
 
       if (!dragging && !paused) {
-        rotY += velY;
-        rotX += velX;
-        velY += (0.0020 - velY) * 0.035;
-        velX *= 0.90;
+        // 按经过的时间走，不按帧数走：原来每帧加一个固定角度，144Hz 的屏幕会比 60Hz 的转快两倍多
+        var f60 = dtSec * 60, ease = 1 - Math.pow(0.965, f60);
+        rotY += velY * f60;
+        rotX += velX * f60;
+        velY += (0.0020 - velY) * ease;
+        velX *= Math.pow(0.90, f60);
         simTime += dtSec * 0.92;
         if (focusedVendor) moonPhase += dtSec * 0.22;
       }
@@ -597,7 +788,6 @@
         var minInterval = focusedVendor ? 110 : (bhRenderer.isLowPerf && bhRenderer.isLowPerf() ? 42 : 28);
         if (forceBh || dragging || bhPulse > 0.02 || (now - lastBhRender >= minInterval)) {
           lastBhRender = now;
-          var t0 = performance.now();
           bhRenderer.resize(cv.clientWidth || w, cv.clientHeight || h);
           bhRenderer.render({
             diskPhase: simTime,
@@ -614,7 +804,7 @@
             shockWave: 0.0,
             starVis: 1.0
           });
-          if (bhRenderer.reportFrameMs) bhRenderer.reportFrameMs(performance.now() - t0);
+          bhMeasure = true;   // GPU 画不画得动，看下一帧来得晚不晚（loop 里量）
         }
       }
 
@@ -677,8 +867,15 @@
       // 3) 正常巡航态：全部可调用厂商沿黑洞外缘引力轨道优雅公转（含开场吐出入轨动画）
       var orbitRx = Math.min(w * 0.45, 294);
       var orbitRy = Math.min(h * 0.36, 178);
+      // 轨道压得多扁跟着俯视角走；拖到从下往上看时（sinTilt 变负）前后跟着吸积盘一起翻面，
+      // 正侧面附近用一小段过渡接上，不会突然跳一下
       var sinTilt = Math.sin(rotX + 0.12);
-      var cosRoll = Math.cos(0.185), sinRoll = Math.sin(0.185);
+      var squash = clamp(0.34 * clamp(sinTilt / 0.10, -1, 1) + 1.1 * sinTilt, -0.90, 0.90);
+      // 整条轨道跟吸积盘朝同一边歪：WebGL 黑洞是右高左低（着色器里 roll = -0.185，那边纵轴朝上），
+      // 原来这里照页面坐标（纵轴朝下）转了 +0.185，结果成了右低左高，和盘面交叉成一个 X。
+      // 不支持 WebGL 时的简易黑洞本来就是右低左高，保持原样。
+      var rollA = (bhRenderer && bhRenderer.mode === '2d') ? 0.185 : -0.185;
+      var cosRoll = Math.cos(rollA), sinRoll = Math.sin(rollA);
       var holeShieldR = Math.min(w, h) * 0.22;
 
       var ejectElapsed = ejectActive ? (now - ejectStartTs) * 0.001 : 0;
@@ -704,10 +901,12 @@
           ejOp = clamp(u * 2.5, 0, 1);
         }
 
+        // 厂商跟着镜头的自转角 rotY 一起转（前面往左、后面往右），和画面上星星飘的方向一致。
+        // 12-16 试过让厂商反过来顺着盘面气流的速度方向转，用户一眼看出和别的粒子反了，改回来了，别再动这个方向。
         var a2 = vn.angle + rotY + ejSpin;
+        var oz = Math.sin(a2);                       // > 0 在黑洞前面，< 0 在后面
         var ox = Math.cos(a2) * orbitRx * vn.rScale * ejR;
-        var oz = Math.sin(a2);
-        var oy = (oz * orbitRy * clamp(Math.abs(sinTilt) * 1.1 + 0.28, 0.30, 0.88) + vn.tiltOff * orbitRy * 0.62) * ejR;
+        var oy = oz * orbitRy * squash * vn.rScale * ejR;
         var rx = ox * cosRoll - oy * sinRoll;
         var ry = ox * sinRoll + oy * cosRoll;
         var px = cx + rx;
@@ -715,36 +914,52 @@
         var vd = (oz + 1) * 0.5;
         var isSel = selVendor && vn.vendor.logo.id === selVendor.logo.id;
         var distToHole = Math.hypot(px - cx, py - cy);
-        var occluded = (!ejectActive && oz < -0.02 && distToHole < holeShieldR) ? 0.0 : 1.0;
+        // 转到黑洞背后：越靠近黑洞越淡，整颗躲到后面才完全看不见，出来时再慢慢亮起来（原来是到线就突然消失 / 突然出现）
+        var occluded = 1.0;
+        if (!ejectActive && oz < 0) {
+          var edge = clamp((distToHole - holeShieldR * 0.82) / (holeShieldR * 0.36), 0, 1);
+          occluded = 1 - clamp(-oz / 0.10, 0, 1) * (1 - edge * edge * (3 - 2 * edge));
+        }
 
+        var sc0 = (0.70 + vd * 0.30) * ejScale;
+        var baseOp0 = isSel ? 1 : clamp(0.18 + Math.pow(vd, 1.35) * 0.84, 0.16, 1);
+        var op0 = baseOp0 * occluded * ejOp;
         proj.push({
           vn: vn, vd: vd, oz: oz, isSel: isSel, occluded: occluded,
-          ejScale: ejScale, ejOp: ejOp,
-          px: px, py: py, hw: 34, hh: 30
+          ejScale: ejScale, ejOp: ejOp, sc: sc0, op: op0,
+          px: px, py: py, txOff: 0, tyOff: 0,
+          hw: Math.max(38, Math.min(64, (vn.labelLen || 6) * 5.2 + 16)) * sc0,
+          hh: 31 * sc0
         });
       }
       if (ejectWaiting) return;
       if (ejectActive && allEjected) ejectActive = false;
 
+      // 轻量屏幕空间平滑防重叠排斥：只对前景可见标签做柔和推开，并经时间阻尼 lerp 消除抖动，确保文字胶囊清晰不互踩
       if (!ejectActive) {
-        for (var iter = 0; iter < 3; iter++) {
-          for (var p1 = 0; p1 < proj.length; p1++) {
-            if (proj[p1].vd < 0.48 && !proj[p1].isSel) continue;
-            for (var p2 = p1 + 1; p2 < proj.length; p2++) {
-              if (proj[p2].vd < 0.48 && !proj[p2].isSel) continue;
-              var dx = proj[p2].px - proj[p1].px;
-              var dy = proj[p2].py - proj[p1].py;
-              var ox2 = (proj[p1].hw + proj[p2].hw) - Math.abs(dx);
-              var oy2 = (proj[p1].hh + proj[p2].hh) - Math.abs(dy);
-              if (ox2 > 0 && oy2 > 0) {
-                var pushX = (ox2 * 0.36 + 1) * (dx >= 0 ? 1 : -1);
-                var pushY = (oy2 * 0.36 + 1) * (dy >= 0 ? 1 : -1);
-                if (ox2 < oy2) {
-                  proj[p1].px -= pushX;
-                  proj[p2].px += pushX;
+        for (var repIt = 0; repIt < 2; repIt++) {
+          for (var ra = 0; ra < proj.length; ra++) {
+            var pa = proj[ra];
+            if (pa.op < 0.28 && !pa.isSel) continue;
+            for (var rb = ra + 1; rb < proj.length; rb++) {
+              var pb = proj[rb];
+              if (pb.op < 0.28 && !pb.isSel) continue;
+              var ax = pa.px + pa.txOff, ay = pa.py + pa.tyOff;
+              var bx = pb.px + pb.txOff, by = pb.py + pb.tyOff;
+              var dxr = bx - ax, dyr = by - ay;
+              var oxr = (pa.hw + pb.hw) - Math.abs(dxr);
+              var oyr = (pa.hh + pb.hh) - Math.abs(dyr);
+              if (oxr > 0 && oyr > 0) {
+                var wA = pa.isSel ? 0.25 : (pb.isSel ? 0.75 : (pa.vd > pb.vd ? 0.38 : 0.62));
+                var wB = 1 - wA;
+                if (oyr < oxr * 0.9) {
+                  var syPush = (oyr + 3) * 0.52 * (dyr >= 0 ? 1 : -1);
+                  pa.tyOff = clamp(pa.tyOff - syPush * wA, -28, 28);
+                  pb.tyOff = clamp(pb.tyOff + syPush * wB, -28, 28);
                 } else {
-                  proj[p1].py = clamp(proj[p1].py - pushY, 34, h - 38);
-                  proj[p2].py = clamp(proj[p2].py + pushY, 34, h - 38);
+                  var sxPush = (oxr + 4) * 0.45 * (dxr >= 0 ? 1 : -1);
+                  pa.txOff = clamp(pa.txOff - sxPush * wA, -28, 28);
+                  pb.txOff = clamp(pb.txOff + sxPush * wB, -28, 28);
                 }
               }
             }
@@ -752,14 +967,19 @@
         }
       }
 
+      var smoothOff = 1 - Math.pow(0.08, dtSec);
+      var padX = Math.min(46, w * 0.10), padY = 34;
       for (var k = 0; k < proj.length; k++) {
         var it = proj[k];
-        var sc = (0.72 + it.vd * 0.32) * it.ejScale;
-        var baseOp = it.isSel ? 1 : clamp(0.18 + Math.pow(it.vd, 1.35) * 0.84, 0.16, 1);
-        var op = baseOp * it.occluded * it.ejOp;
-        var lblOp = (it.isSel ? 1 : clamp((it.vd - 0.50) / 0.24, 0, 1)) * it.occluded * it.ejOp;
+        it.vn.rxOff = lerp(it.vn.rxOff || 0, it.txOff, smoothOff);
+        it.vn.ryOff = lerp(it.vn.ryOff || 0, it.tyOff, smoothOff);
+        var fx = clamp(it.px + it.vn.rxOff, padX, w - padX);
+        var fy = clamp(it.py + it.vn.ryOff, padY, h - 38);
+        var sc = it.sc;
+        var op = it.op;
+        var lblOp = (it.isSel ? 1 : clamp((it.vd - 0.36) / 0.28, 0, 1)) * it.occluded * it.ejOp;
 
-        it.vn.el.style.transform = 'translate3d(' + it.px.toFixed(1) + 'px,' + it.py.toFixed(1) + 'px,0) translate(-50%,-50%) scale(' + sc.toFixed(3) + ')';
+        it.vn.el.style.transform = 'translate3d(' + fx.toFixed(1) + 'px,' + fy.toFixed(1) + 'px,0) translate(-50%,-50%) scale(' + sc.toFixed(3) + ')';
         it.vn.el.style.opacity = op.toFixed(2);
         it.vn.el.style.setProperty('--lbl-op', lblOp.toFixed(2));
         it.vn.el.style.zIndex = Math.round(it.vd * 30) + (it.isSel ? 50 : 5);
@@ -767,7 +987,7 @@
       }
     }
 
-    function triggerVendorEject(syncState) {
+    function triggerVendorEject(syncState, soft) {
       if (syncState) {
         simTime = syncState.time;
         rotY = syncState.yaw;
@@ -776,8 +996,9 @@
       ejectWaiting = false;
       ejectActive = true;
       ejectStartTs = performance.now();
-      bhPulse = 0.82;
-      velY = 0.011;
+      // soft：平常加载时厂商数据晚到的入场，脉动和加速都收着点；开屏动画收尾用原来的力度
+      bhPulse = soft ? 0.30 : 0.82;
+      velY = soft ? 0.0058 : 0.011;
       drawFrame(ejectStartTs, true);
       kick();
       setTimeout(function () {
@@ -785,10 +1006,10 @@
       }, 360);
     }
 
-    // 每日仅一次：绝对黑暗虚空 -> 吸积盘非对称电弧撕裂点燃雕刻视界 -> 四面八方混沌吞噬 AI 厂商 -> 奇点临界塌缩 -> 超新星大爆炸轰碎黑幕揭幕网站 -> 吐出厂商环绕
+    // 沉浸重播 / ?intro=1 主动触发的全屏黑洞吞噬开场动画
     function runDailyBlackHoleIntro(cfg) {
       window.__SH_BH_INTRO_STARTED = true;
-      root.classList.add('bh-intro-lock');
+      root.classList.add('bh-intro-active', 'bh-intro-lock');
       try {
         var openDlgs = document.querySelectorAll('dialog.hn-dlg[open]');
         for (var di0 = 0; di0 < openDlgs.length; di0++) openDlgs[di0].close();
@@ -992,7 +1213,7 @@
       function randGauss() { return (Math.random() + Math.random() + Math.random() - 1.5) * 0.667; }
 
       var introElapsed = 0, introDiskPhase = 0.4, introYaw = 0.14, introTilt = 0.275, introPulse = 0.0;
-      var introLast = 0, lastIntroBh = 0;
+      var introLast = 0, lastIntroBh = 0, introBhDrawn = false;
       var finished = false, handedOff = false, introRaf = 0;
 
       function cleanup(immediate) {
@@ -1008,7 +1229,7 @@
           setTimeout(function () { if (staleBh.dispose) staleBh.dispose(); }, 1400);
         }
         if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
-        root.classList.remove('bh-intro-lock', 'bh-intro-ready');
+        root.classList.remove('bh-intro-active', 'bh-intro-lock', 'bh-intro-ready');
         if (!handedOff) {
           handedOff = true;
           triggerVendorEject(immediate ? null : { time: introDiskPhase, yaw: introYaw, tilt: 0.225 });
@@ -1027,6 +1248,9 @@
       function stepIntro(now) {
         if (finished) return;
         var dt = introLast ? clamp((now - introLast) * 0.001, 0.004, 0.042) : 0.016;
+        // 降档看帧间隔（原因见 loop）：黑洞画完后的这一帧来晚了才算慢
+        if (introBhDrawn && introLast && introBh && introBh.reportFrameMs && now - introLast < 250) introBh.reportFrameMs(now - introLast);
+        introBhDrawn = false;
         introLast = now;
         introElapsed += dt;
         var t = introElapsed;
@@ -1207,7 +1431,6 @@
 
         if (introBh && introBhActive && (now - lastIntroBh >= (introBh.isLowPerf && introBh.isLowPerf() ? 36 : 20))) {
           lastIntroBh = now;
-          var bt0 = performance.now();
           introBh.resize(vw, vh);
           introBh.render({
             diskPhase: introDiskPhase,
@@ -1228,7 +1451,7 @@
             starVis: starVis,
             explode: explodeP
           });
-          if (introBh.reportFrameMs) introBh.reportFrameMs(performance.now() - bt0);
+          introBhDrawn = true;
         }
 
         // 2D 轨迹 Canvas：0.75x 分辨率（减少 44% 填充像素，柔光星尘视觉无损）+ 4 桶合批 drawImage（状态切换降 99%！）
@@ -1524,15 +1747,28 @@
 
     function loop(ts) {
       raf = 0;
+      // 自动降档看帧间隔：WebGL 绘制是异步的，在 JS 里给 render() 计时只量得到提交命令的零点几毫秒（实测 0.05ms），
+      // 量不到 GPU 真正画了多久（实测 4.65ms），原来那样计时永远触发不了降档。GPU 跟不上时，黑洞画完后的下一帧会来晚。
+      if (prevRaf) {
+        var gap = ts - prevRaf;
+        if (gap > 0 && gap < 250) {
+          if (gap < baseGap) baseGap = Math.max(4, gap);
+          gapSeen++;
+          // 按屏幕自己的刷新间隔折算成 60Hz 的口径（30Hz 省电屏每帧本来就是 33ms，不算卡）；先攒 20 帧摸清正常间隔
+          if (bhMeasure && gapSeen > 20 && bhRenderer && bhRenderer.reportFrameMs) bhRenderer.reportFrameMs(gap * 16.7 / Math.max(16.7, baseGap));
+        }
+      }
+      bhMeasure = false;
+      prevRaf = ts;
       drawFrame(ts, false);
       if (running && (!paused || dragging || ejectActive || bhPulse > 0.002)) raf = requestAnimationFrame(loop);
       else running = false;
     }
     function kick() {
       if (!visible || document.hidden) return;
-      if (!running) { lastTs = 0; running = true; raf = requestAnimationFrame(loop); }
+      if (!running) { lastTs = 0; prevRaf = 0; running = true; raf = requestAnimationFrame(loop); }
     }
-    function stop() { running = false; lastTs = 0; if (raf) cancelAnimationFrame(raf); raf = 0; }
+    function stop() { running = false; lastTs = 0; prevRaf = 0; bhMeasure = false; if (raf) cancelAnimationFrame(raf); raf = 0; }
 
     gx.addEventListener('pointerdown', function (e) {
       if (e.button !== 0 || focusedVendor || e.target.closest('button, a')) return;
@@ -1548,13 +1784,15 @@
         moved = true; dragging = true; gx.classList.add('dragging');
       }
       down.lx = e.clientX; down.ly = e.clientY;
-      rotY += dx * 0.0068;
-      velY = dx * 0.0042;
+      // 往哪边拖，眼前这一侧的厂商就跟着往哪边走（原来是反的：往右拖，前面的厂商往左跑）；
+      // 松手后带着惯性慢慢回到平常的转速和方向
+      rotY -= dx * 0.0068;
+      velY = -dx * 0.0042;
       if (!down.touch) {
         rotX = clamp(rotX + dy * 0.0045, -0.52, 0.72);
         velX = dy * 0.0018;
       }
-      drawFrame(0, true);
+      kick();   // 只改角度；拖动期间循环每帧都会画黑洞，这里再画就是一帧画两遍
     }, { passive: true });
     function endDrag() {
       if (dragging) { dragging = false; gx.classList.remove('dragging'); kick(); }
@@ -1571,42 +1809,375 @@
 
     renderDock(selVendor, null);
     requestAnimationFrame(function () { hero.classList.add('ready'); });
-    if (window.__SH_BH_INTRO && window.__SH_BH_INTRO.play && !reduce) {
-      runDailyBlackHoleIntro(window.__SH_BH_INTRO);
+    if (shouldAutoIntro) {
+      runDailyBlackHoleIntro(window.__SH_BH_INTRO || { play: true, force: true });
     } else {
-      root.classList.remove('bh-intro-lock', 'bh-intro-ready');
+      root.classList.remove('bh-intro-active', 'bh-intro-lock', 'bh-intro-ready');
       if (window.__SH_DEFER_NOTICE) {
         var fnN = window.__SH_DEFER_NOTICE;
         window.__SH_DEFER_NOTICE = null;
         fnN();
       }
-      drawFrame(0, true);
-      kick();
+      // 默认首次访问非阻塞式原地入场：黑洞实时渲染，厂商温和入轨（热缓存或减少动画时直接就位）
+      if (early && early.waited > 160 && !reduce) {
+        triggerVendorEject(null, true);
+      } else {
+        drawFrame(0, true);
+        kick();
+      }
     }
     loadOverview().then(function () { indexOverview(); renderDock(focusedVendor || selVendor, selMoon); }).catch(function () {});
 
-    galaxy = { refreshCard: function () { renderDock(focusedVendor || selVendor, selMoon); } };
+    galaxy = {
+      refreshCard: function () { renderDock(focusedVendor || selVendor, selMoon); },
+      refreshCcy: function () {
+        renderDock(focusedVendor || selVendor, selMoon);
+        moonNodes.forEach(function (mn) {
+          var tag = mn.el.querySelector('.gl-mtag');
+          var bd = shortBadge(mn.model);
+          if (tag) tag.textContent = bd;
+        });
+      }
+    };
   }
 
-  // 画布节点的 CSS 动画和线上的 SVG 光点都只在画板可见时播放。
+  // 画布节点的 CSS 动画和线上的 SVG 光点都只在画板可见时播放；桌面宽屏启用“钉屏蓄力阻力 → 爆发展开”滚动演进。
   var canvasBoard = $('.cv-board'), boardSvg = $('.cv-board > svg');
+  var cvSec = $('#canvas'), cvFrame = $('.cv-frame'), cvBar = $('.cv-bar'), cvZoom = $('.cv-bar-zoom');
+  var cvPinned = false, cvTargetP = 0, cvScrubP = 0, cvRaf = 0, cvLastT = 0;
+  var cvNodes = {}, cvWires = {}, cvTags = [], cvFeats = [], cvStepEls = [], cvAgent = null;
+
+  function initCanvasScrubDom() {
+    if (!cvSec || !cvFrame || !canvasBoard) return;
+    cvNodes = {
+      text: $('.n-text', canvasBoard),
+      img: $('.n-img', canvasBoard),
+      aud: $('.n-aud', canvasBoard),
+      vid: $('.n-vid', canvasBoard)
+    };
+    cvWires = {
+      w1: $('#cvW1', canvasBoard),
+      w2: $('#cvW2', canvasBoard),
+      w3: $('#cvW3', canvasBoard),
+      w4: $('#cvW4', canvasBoard)
+    };
+    cvTags = $$('.cv-tag', canvasBoard);
+    cvFeats = $$('.cv-feats > li', cvSec);
+    cvAgent = $('.cv-agent', canvasBoard);
+
+    if (cvBar && !$('.cv-steps', cvBar)) {
+      var steps = document.createElement('div');
+      steps.className = 'cv-steps';
+      steps.setAttribute('aria-hidden', 'true');
+      steps.setAttribute('data-i18n-skip', '');
+      steps.innerHTML =
+        '<span class="cv-step on"><i></i><span lang="zh-CN">01 提示词</span><span lang="en">01 Prompt</span></span>' +
+        '<span class="cv-step"><i></i><span lang="zh-CN">02 连线生成</span><span lang="en">02 Connect</span></span>' +
+        '<span class="cv-step"><i></i><span lang="zh-CN">03 成片输出</span><span lang="en">03 Render</span></span>';
+      if (cvZoom) cvBar.insertBefore(steps, cvZoom); else cvBar.appendChild(steps);
+      cvStepEls = $$('.cv-step', steps);
+    }
+    var cvWin = $('.cv-win', cvFrame);
+    if (cvWin && !$('.cv-scrub-track', cvWin)) {
+      var tr = document.createElement('div');
+      tr.className = 'cv-scrub-track';
+      tr.setAttribute('aria-hidden', 'true');
+      tr.innerHTML = '<i></i>';
+      cvWin.appendChild(tr);
+    }
+  }
+
+  function applyCanvasScrub(p) {
+    if (!cvPinned || !cvFrame) return;
+    p = clamp(p, 0, 1);
+    cvFrame.style.setProperty('--cv-p', p.toFixed(4));
+
+    // 0 -> 0.20 轻蓄力段（画面微收拢钉住，提示词斜向光扫点亮）
+    // 0.20 -> 0.50 突破阈值爽快展开（轻弹舒展至 1.012 再稳落 1.0）
+    var lit = clamp((p - 0.01) / 0.19, 0.08, 1);
+    cvFrame.style.setProperty('--cv-lit', lit.toFixed(4));
+
+    var fScale = 0.935, fY = 8, zoomPct = 90;
+    if (p <= 0.20) {
+      var holdT = p / 0.20;
+      fScale = 0.935 + holdT * 0.012;
+      fY = 8 - holdT * 3;
+      zoomPct = Math.round(90 + holdT * 3);
+    } else if (p <= 0.50) {
+      var burstT = easeInOut((p - 0.20) / 0.30);
+      // 略带弹性过冲的爽感舒展
+      var bump = Math.sin(burstT * Math.PI) * 0.015;
+      fScale = 0.947 + burstT * 0.053 + bump;
+      fY = 5 * (1 - burstT);
+      zoomPct = Math.round(93 + burstT * 7);
+    } else {
+      fScale = 1;
+      fY = 0;
+      zoomPct = 100;
+    }
+    cvFrame.style.setProperty('--cv-fscale', fScale.toFixed(4));
+    cvFrame.style.setProperty('--cv-fy', fY.toFixed(2) + 'px');
+    cvFrame.classList.toggle('cv-burst', p >= 0.22 && p <= 0.94);
+    if (cvZoom) cvZoom.textContent = zoomPct + '%';
+
+    // 节点 & 连线依次唤醒
+    var imgOn = p >= 0.22;
+    var audOn = p >= 0.36;
+    var vidOn = p >= 0.44;
+    var agentOn = p >= 0.60;
+
+    if (cvNodes.text) cvNodes.text.classList.toggle('sel', p < 0.22);
+    if (cvNodes.img) {
+      cvNodes.img.classList.toggle('cv-on', imgOn);
+      cvNodes.img.classList.toggle('sel', imgOn && !vidOn);
+    }
+    if (cvNodes.aud) cvNodes.aud.classList.toggle('cv-on', audOn);
+    if (cvNodes.vid) {
+      cvNodes.vid.classList.toggle('cv-on', vidOn);
+      cvNodes.vid.classList.toggle('sel', vidOn);
+    }
+    if (cvWires.w1) cvWires.w1.classList.toggle('cv-on', p >= 0.19);
+    if (cvWires.w3) cvWires.w3.classList.toggle('cv-on', p >= 0.32);
+    if (cvWires.w2) cvWires.w2.classList.toggle('cv-on', p >= 0.41);
+    if (cvWires.w4) cvWires.w4.classList.toggle('cv-on', p >= 0.48);
+
+    if (cvTags[0]) cvTags[0].classList.toggle('cv-on', p >= 0.20);
+    if (cvTags[1]) cvTags[1].classList.toggle('cv-on', p >= 0.42);
+    if (cvTags[2]) cvTags[2].classList.toggle('cv-on', p >= 0.34);
+    if (cvTags[3]) cvTags[3].classList.toggle('cv-on', p >= 0.50);
+    if (cvAgent) cvAgent.classList.toggle('cv-on', agentOn);
+
+    // 左侧 4 条卖点随进度逐条点亮呼应
+    var featThresholds = [0, 0.22, 0.50, 0.68];
+    for (var fi = 0; fi < cvFeats.length; fi++) {
+      cvFeats[fi].classList.toggle('lit', p >= (featThresholds[fi] || 0));
+    }
+
+    // 顶部三步微指示器
+    var stage = p < 0.22 ? 0 : (p < 0.55 ? 1 : 2);
+    for (var si = 0; si < cvStepEls.length; si++) {
+      cvStepEls[si].classList.toggle('on', si === stage);
+      cvStepEls[si].classList.toggle('done', si < stage);
+    }
+
+    // 成片阶段：视频画面随滚动同步推镜 + 进度条推进
+    var vidT = clamp((p - 0.46) / 0.44, 0, 1);
+    cvFrame.style.setProperty('--cv-vid-scale', (1.02 + vidT * 0.12).toFixed(4));
+    cvFrame.style.setProperty('--cv-vid-x', (-vidT * 3.5).toFixed(2) + '%');
+    cvFrame.style.setProperty('--cv-vid-prog', vidT.toFixed(4));
+
+    var activePlay = p >= 0.20 && p <= 0.99;
+    canvasBoard.classList.toggle('playing', activePlay);
+    if (boardSvg && boardSvg.pauseAnimations) {
+      if (activePlay) boardSvg.unpauseAnimations(); else boardSvg.pauseAnimations();
+    }
+  }
+
+  function updateCanvasTarget() {
+    if (!cvPinned || !cvSec) return;
+    var rect = cvSec.getBoundingClientRect();
+    var navH = 68;
+    var travel = Math.max(1, rect.height - (window.innerHeight - navH));
+    cvTargetP = clamp((navH - rect.top) / travel, 0, 1);
+    if (!cvRaf) {
+      cvLastT = performance.now();
+      cvRaf = requestAnimationFrame(tickCanvasScrub);
+    }
+  }
+
+  function tickCanvasScrub(now) {
+    var dt = clamp(now - cvLastT, 4, 48);
+    cvLastT = now;
+    // 轻滞后跟手追随，保留圆润过渡且不粘滞
+    var a = 1 - Math.pow(1 - 0.28, dt / 16.667);
+    cvScrubP += (cvTargetP - cvScrubP) * a;
+    if (Math.abs(cvTargetP - cvScrubP) < 0.0008) {
+      cvScrubP = cvTargetP;
+      applyCanvasScrub(cvScrubP);
+      cvRaf = 0;
+      return;
+    }
+    applyCanvasScrub(cvScrubP);
+    cvRaf = requestAnimationFrame(tickCanvasScrub);
+  }
+
+  function syncCanvasPinMode() {
+    var want = !reduce && !!cvSec && window.innerWidth >= 1061 && window.innerHeight >= 620;
+    if (want === cvPinned) { if (cvPinned) updateCanvasTarget(); return; }
+    cvPinned = want;
+    root.classList.toggle('sh-cv-pinned', cvPinned);
+    if (cvPinned) {
+      initCanvasScrubDom();
+      if (cvFrame) cvFrame.classList.add('in');
+      updateCanvasTarget();
+      cvScrubP = cvTargetP;
+      applyCanvasScrub(cvScrubP);
+    } else {
+      if (cvRaf) { cancelAnimationFrame(cvRaf); cvRaf = 0; }
+      if (cvFrame) {
+        cvFrame.style.removeProperty('--cv-p');
+        cvFrame.style.removeProperty('--cv-lit');
+        cvFrame.style.removeProperty('--cv-fscale');
+        cvFrame.style.removeProperty('--cv-fy');
+        cvFrame.style.removeProperty('--cv-vid-scale');
+        cvFrame.style.removeProperty('--cv-vid-x');
+        cvFrame.style.removeProperty('--cv-vid-prog');
+        cvFrame.classList.remove('cv-burst');
+      }
+      if (cvZoom) cvZoom.textContent = '100%';
+      if (cvNodes.img) cvNodes.img.classList.add('sel');
+      if (cvNodes.text) cvNodes.text.classList.remove('sel');
+      if (cvNodes.vid) cvNodes.vid.classList.remove('sel');
+    }
+  }
+  syncCanvasPinMode();
+  window.addEventListener('resize', syncCanvasPinMode, { passive: true });
+
   watchVisible(canvasBoard, function (v) {
+    if (cvPinned) return;
     canvasBoard.classList.toggle('playing', v && !reduce);
     if (boardSvg && boardSvg.pauseAnimations) {
       if (v && !reduce) boardSvg.unpauseAnimations(); else boardSvg.pauseAnimations();
     }
   });
 
+  /* ---------- 首屏轻视差 + 桌面端惯性平滑阻尼滚动（复刻 Lenis lerp: 0.12 手感） ---------- */
+  var heroSky = $('.hero-sky'), heroCopyEl = $('#heroCopy'), globeWrapEl = $('.globe-wrap');
+  function updateHeroParallax(y) {
+    if (reduce || !hero || window.innerWidth <= 1024 || root.classList.contains('bh-intro-active')) {
+      if (heroSky && heroSky.style.transform) heroSky.style.transform = '';
+      if (heroCopyEl && (heroCopyEl.style.transform || heroCopyEl.style.opacity)) { heroCopyEl.style.transform = ''; heroCopyEl.style.opacity = ''; }
+      if (globeWrapEl && globeWrapEl.style.transform) globeWrapEl.style.transform = '';
+      return;
+    }
+    var h = Math.max(hero.offsetHeight || 640, 480);
+    if (y > h + 120) return;
+    var p = clamp(y / h, 0, 1);
+    if (heroSky) heroSky.style.transform = p > 0.001 ? 'translate3d(0,' + (p * 54).toFixed(2) + 'px,0)' : '';
+    if (heroCopyEl) {
+      heroCopyEl.style.transform = p > 0.001 ? 'translate3d(0,' + (-p * 26).toFixed(2) + 'px,0)' : '';
+      heroCopyEl.style.opacity = p > 0.001 ? String((1 - p * 0.52).toFixed(3)) : '';
+    }
+    if (globeWrapEl) {
+      globeWrapEl.style.transform = p > 0.001 ? 'translate3d(0,' + (-p * 16).toFixed(2) + 'px,0) scale(' + (1 - p * 0.035).toFixed(4) + ')' : '';
+    }
+  }
+
+  function onScrollEffects() {
+    var y = window.scrollY;
+    updateHeroParallax(y);
+    if (cvPinned) updateCanvasTarget();
+  }
+  window.addEventListener('scroll', onScrollEffects, { passive: true });
+  onScrollEffects();
+
+  // 桌面端精细指针平滑阻尼滚轮：不抢弹窗/菜单/内部滚区，拖动滚动条自动同步不鬼畜
+  var finePointer = window.matchMedia && window.matchMedia('(pointer: fine)').matches;
+  if (!reduce && finePointer) {
+    var smActive = false, smCur = window.scrollY, smTarget = window.scrollY, smRaf = 0, smLastT = 0, smWritten = -1;
+    function smMax() { return Math.max(0, document.documentElement.scrollHeight - window.innerHeight); }
+    function smSyncEnable() {
+      var want = window.innerWidth > 900;
+      if (want === smActive) return;
+      smActive = want;
+      root.classList.toggle('sh-smooth', smActive);
+      if (!smActive && smRaf) { cancelAnimationFrame(smRaf); smRaf = 0; }
+      smCur = smTarget = window.scrollY;
+    }
+    function canScrollInside(el, dy) {
+      while (el && el !== document.body && el !== document.documentElement) {
+        if (el.tagName === 'DIALOG' && el.open) return true;
+        var cs = window.getComputedStyle(el);
+        var oy = cs.overflowY;
+        if ((oy === 'auto' || oy === 'scroll') && el.scrollHeight > el.clientHeight + 2) {
+          if (dy > 0 && el.scrollTop + el.clientHeight < el.scrollHeight - 1) return true;
+          if (dy < 0 && el.scrollTop > 1) return true;
+        }
+        el = el.parentElement;
+      }
+      return false;
+    }
+    function isInsideCanvasPin() {
+      if (!cvPinned || !cvSec) return false;
+      var r = cvSec.getBoundingClientRect();
+      return r.top <= 72 && r.bottom >= window.innerHeight - 20;
+    }
+    function smStep(now) {
+      var dt = clamp(now - smLastT, 4, 48);
+      smLastT = now;
+      var maxY = smMax();
+      smTarget = clamp(smTarget, 0, maxY);
+      // 全页保持爽快统一的惯性平滑系数，不额外卡死画布区
+      var a = 1 - Math.pow(1 - 0.15, dt / 16.667);
+      smCur += (smTarget - smCur) * a;
+      if (Math.abs(smTarget - smCur) < 0.35) {
+        smCur = smTarget;
+        smWritten = Math.round(smCur);
+        window.scrollTo(0, smCur);
+        smRaf = 0;
+        return;
+      }
+      smWritten = Math.round(smCur);
+      window.scrollTo(0, smCur);
+      smRaf = requestAnimationFrame(smStep);
+    }
+    window.addEventListener('wheel', function (e) {
+      if (!smActive || e.ctrlKey || e.metaKey || e.defaultPrevented) return;
+      if (root.classList.contains('bh-intro-active')) return;
+      if ($('dialog[open]') || (mnav && !mnav.hidden)) return;
+      var dy = e.deltaY;
+      if (!dy) return;
+      if (e.deltaMode === 1) dy *= 32;
+      else if (e.deltaMode === 2) dy *= window.innerHeight * 0.85;
+      if (canScrollInside(e.target, dy)) return;
+      e.preventDefault();
+      if (!smRaf) smCur = smTarget = window.scrollY;
+      // 1:1 吃满滚轮位移，靠钉屏轨道自身带来恰到好处的蓄力与爽滑释放
+      smTarget = clamp(smTarget + clamp(dy, -420, 420), 0, smMax());
+      if (!smRaf) {
+        smLastT = performance.now();
+        smRaf = requestAnimationFrame(smStep);
+      }
+    }, { passive: false });
+    window.addEventListener('scroll', function () {
+      if (!smActive) return;
+      var y = window.scrollY;
+      // 外部改动（拖动滚动条 / 键盘翻页）时立刻同步，避免回弹
+      if (smRaf && Math.abs(y - smWritten) > 4) {
+        cancelAnimationFrame(smRaf);
+        smRaf = 0;
+        smCur = smTarget = y;
+      } else if (!smRaf) {
+        smCur = smTarget = y;
+      }
+    }, { passive: true });
+    document.addEventListener('click', function (e) {
+      if (!smActive) return;
+      var a = e.target.closest && e.target.closest('a[href^="#"]');
+      if (!a) return;
+      var id = a.getAttribute('href').slice(1);
+      if (!id) return;
+      var el = document.getElementById(id);
+      if (!el) return;
+      e.preventDefault();
+      smCur = window.scrollY;
+      smTarget = clamp(el.getBoundingClientRect().top + window.scrollY - 72, 0, smMax());
+      if (!smRaf) { smLastT = performance.now(); smRaf = requestAnimationFrame(smStep); }
+    });
+    smSyncEnable();
+    window.addEventListener('resize', smSyncEnable, { passive: true });
+  }
+
   /* ---------- 模型名走马灯 ---------- */
   function buildMarquee(logos, models) {
     var chips = models.slice(0, 80).map(function (m) {
       var l = m.logo;
-      var icon = l && l.file ? '<span class="m" style="--src:url(../logos/' + esc(l.mono || l.file) + ')"></span>' : '<span class="d">' + esc(String(m.name).slice(0, 1).toUpperCase()) + '</span>';
+      var icon = l && l.file ? '<span class="m" style="--src:url(' + esc(logoUrl(l.mono || l.file)) + ')"></span>' : '<span class="d">' + esc(String(m.name).slice(0, 1).toUpperCase()) + '</span>';
       return '<span class="chip">' + icon + esc(m.name) + '</span>';
     });
     logos.forEach(function (l) {
       if (chips.length >= 28) return;
-      chips.push('<span class="chip">' + (l.file ? '<span class="m" style="--src:url(../logos/' + esc(l.mono || l.file) + ')"></span>' : '') + esc(l.name) + '</span>');
+      chips.push('<span class="chip">' + (l.file ? '<span class="m" style="--src:url(' + esc(logoUrl(l.mono || l.file)) + ')"></span>' : '') + esc(l.name) + '</span>');
     });
     while (chips.length && chips.length < 28) chips = chips.concat(chips);
     var half = Math.ceil(chips.length / 2), rows = [chips.slice(0, half), chips.slice(half)];
@@ -1621,7 +2192,8 @@
   }
 
   /* ---------- 01 价格对比：每家挑一个本站有折扣的旗舰模型 ----------
-   * 旗舰档 = 输出价不低于这家最高输出价一半的模型；档内优先选发布日期最新的，查不到日期时按名字里的版本号比，最后才按价格。避免老型号因为官方价高被选中。 */
+   * 旗舰档 = 输出价不低于这家最高输出价一半的模型；档内优先选发布日期最新的（/app/data/model-dates.json，
+   * 和模型广场用的是同一份），查不到日期时按名字里的版本号比，最后才按价格。避免老型号因为官方价高被选中。 */
   function verKey(name) {
     // 名字里的版本号：claude-opus-5-5 → [5,5]；6 位以上的数字是日期后缀，不算版本
     return (String(name).match(/\d+(?:\.\d+)*/g) || []).filter(function (x) { return x.replace('.', '').length < 6; })
@@ -1645,51 +2217,51 @@
     return tier[0];
   }
   function buildCompare(vendors, dates) {
+    cmpState = { vendors: vendors, dates: dates };
     var picks = [];
     vendors.forEach(function (v) {
       var m = pickFlagship(v.models, dates);
       if (m) picks.push(m);
     });
-    picks.sort(function (a, b) { return b.offOut - a.offOut; });
+    picks.sort(function (a, b) { return offVal(b.offOut, b, 'CNY') - offVal(a.offOut, a, 'CNY'); });
     picks = picks.slice(0, 5);
     var list = $('#cmpList'), box = $('#cmp');
     if (!picks.length) { list.innerHTML = '<li class="empty">价格数据暂时读不到，<a class="link-more" target="_blank" rel="noopener" href="https://www.savorheart.com/pricing">去模型广场看看 →</a></li>'; return; }
-    // DOM 里一开始就写最终价格：屏幕阅读器读的是 .sr 里的整句；右边滚动的数字 aria-hidden，只是视觉效果
+    // 直接展示当前计价单位下的官方折算价、本站实付价与真实折扣「省 XX%」
     list.innerHTML = picks.map(function (m, i) {
-      var l = m.logo, icon = l && l.file ? '<span class="m" style="--src:url(../logos/' + esc(l.mono || l.file) + ')"></span>' : '';
-      var save = Math.round((1 - m.ratio) * 100);
-      return '<li class="cmp-row" style="--i:' + i + ';--r:' + Math.max(0.015, m.ratio).toFixed(4) + '">' +
-        '<span class="sr">' + esc(m.name) + '：官方价 ' + usd(m.offOut) + '，本站价 ' + usd(m.ourOut) + '，省 ' + save + '%</span>' +
-        '<div class="cmp-name" aria-hidden="true"><b>' + icon + '<span title="' + esc(m.name) + '">' + esc(m.name) + '</span></b><span class="cmp-save">省 ' + save + '%</span></div>' +
+      var l = m.logo, icon = l && l.file ? '<span class="m" style="--src:url(' + esc(logoUrl(l.mono || l.file)) + ')"></span>' : '';
+      var ourD = ourVal(m.ourOut), offD = offVal(m.offOut, m);
+      var realR = offD > 0 ? clamp(ourD / offD, 0, 1) : m.ratio;
+      var saveTxt = fmtSavePct(realR);
+      var offStr = fmtAmount(offD), ourStr = fmtAmount(ourD);
+      return '<li class="cmp-row" style="--i:' + i + ';--r:' + Math.max(0.015, realR).toFixed(4) + '">' +
+        '<span class="sr">' + esc(m.name) + '：官方价 ' + offStr + '，本站价 ' + ourStr + '，省 ' + saveTxt + '</span>' +
+        '<div class="cmp-name" aria-hidden="true"><b>' + icon + '<span title="' + esc(m.name) + '">' + esc(m.name) + '</span></b><span class="cmp-save">省 ' + saveTxt + '</span></div>' +
         '<div class="cmp-bars" aria-hidden="true"><span class="cmp-bar off"><i></i></span><span class="cmp-bar our"><i></i></span></div>' +
-        '<div class="cmp-vals" aria-hidden="true"><s>' + usd(m.offOut) + '</s><b data-to="' + m.ourOut + '" data-from="' + m.offOut + '">' + usd(m.ourOut) + '</b></div></li>';
+        '<div class="cmp-vals" aria-hidden="true"><s>' + offStr + '</s><b>' + ourStr + '</b></div></li>';
     }).join('');
-    onceVisible(box, function () {
+    if (reduce) {
       box.classList.add('go');
-      if (reduce) return;
-      // 只在进入视口时才从官方价滚到本站价；在这之前显示的就是最终价
-      $$('.cmp-vals b', box).forEach(function (b, i) {
-        var from = +b.getAttribute('data-from'), to = +b.getAttribute('data-to'), t0 = performance.now() + 200 + i * 120;
-        b.textContent = usd(from);
-        (function step(now) {
-          var p = clamp((now - t0) / 1400, 0, 1);
-          b.textContent = usd(from + (to - from) * easeOut(p));
-          if (p < 1) requestAnimationFrame(step);
-        })(performance.now());
+    } else {
+      onceVisible(box, function () { box.classList.add('go'); }, '80px 0px 80px 0px');
+      requestAnimationFrame(function () {
+        var r = box.getBoundingClientRect();
+        if (r.top < window.innerHeight + 60) box.classList.add('go');
       });
-    }, '0px 0px -15% 0px');
+    }
   }
 
   /* ---------- 03 一把 Key：厂商 logo、代码里的 model 自动轮换 ---------- */
   function buildVstack(vendors) {
     $('#vstack').innerHTML = vendors.slice(0, 14).map(function (v) {
       var l = v.logo;
-      return '<span title="' + esc(vname(l) + ' · ' + v.models.length + ' 个模型') + '">' + (l.file ? '<span class="m" style="--src:url(../logos/' + esc(l.mono || l.file) + ')"></span>' : esc(l.name.slice(0, 1))) + '</span>';
+      return '<span title="' + esc(vname(l) + ' · ' + v.models.length + ' 个模型') + '">' + (l.file ? '<span class="m" style="--src:url(' + esc(logoUrl(l.mono || l.file)) + ')"></span>' : esc(l.name.slice(0, 1))) + '</span>';
     }).join('');
   }
 
-  var base = 'https://api.savorheart.com/v1', model = 'gpt-4o-mini', tab = 'curl', typing = null, codeModels = [], pinnedExample = false;
+  var base = (isSubsite ? location.origin : 'https://api.savorheart.com') + '/v1', model = 'gpt-4o-mini', tab = 'curl', typing = null, codeModels = [], pinnedExample = false;
   $('#baseUrl').textContent = base;
+  if (isSubsite && $('.foot-ep')) $('.foot-ep').textContent = base;
   function S(s) { return '<span class="s">' + esc(s) + '</span>'; }
   function K(s) { return '<span class="k">' + esc(s) + '</span>'; }
   function F(s) { return '<span class="f">' + esc(s) + '</span>'; }
@@ -1737,11 +2309,24 @@
   tabGlide($('.tabs [aria-selected="true"]'));
   renderCode();
 
-  /** 代码里的 model 每隔几秒自动换成另一家的模型（删掉再打字），代码区在视口里、没被鼠标悬停时才动 */
+  /** 代码里的 model 严格只选文本对话模型（绝不把视频/图片/音频/嵌入等非对话模型塞进 /chat/completions） */
+  var NON_CHAT_MODEL_RE = /(?:seedance|kling|wan\d|wan-|wanx|veo|sora|hailuo|mj[_-\d]|midjourney|niji|image|imagen|banana|dall-e|flux|seedream|seededit|seedvr|suno|lyria|flow-music|seed-audio|tts|whisper|speech|audio|asr|upscale|cleanup|happywan|happy-horse|happyhorse|minimax-h3|cogview|cogvideo|kolors|stable-diffusion|sdxl|sd3|embedding|rerank|moderation|chirp|video)/i;
+  function isChatModel(m) {
+    return !!(m && m.name && m.ourOut != null && m.offOut != null && !NON_CHAT_MODEL_RE.test(m.name));
+  }
   function setCodeModels(vendors) {
-    codeModels = vendors.map(function (v) { return v.models[0] && v.models[0].name; }).filter(Boolean).slice(0, 8);
-    var cheap = vendors.length && vendors[0].models.slice().reverse().filter(function (m) { return m.ourOut != null; })[0];
-    model = (cheap && cheap.name) || codeModels[0] || model;
+    var picked = [];
+    vendors.forEach(function (v) {
+      var chatList = (v.models || []).filter(isChatModel);
+      if (chatList.length) picked.push(chatList[0].name);
+    });
+    codeModels = picked.slice(0, 8);
+    var firstChat = null;
+    for (var i = 0; i < vendors.length; i++) {
+      var cl = (vendors[i].models || []).filter(isChatModel);
+      if (cl.length) { firstChat = cl[cl.length - 1]; break; }
+    }
+    model = (firstChat && firstChat.name) || codeModels[0] || model;
     renderCode();
     if (reduce || codeModels.length < 2) return;
     var codeWrap = $('.code'), inView = false, hold = false, idx = 0, timer = 0;
@@ -1782,7 +2367,7 @@
       ta.remove();
     }
   }
-  // 英文界面：复制出去的示例代码也不带中文
+  // 英文界面：复制出去的示例代码也不带中文（2026-12-03，配合 /brand/i18n.js）
   function codeText(t) { return window.SH_LANG === 'en' ? t.replace(/你好/g, 'Hello').replace(/sk-你的令牌/g, 'sk-your-api-key') : t; }
   $('#copyCode').addEventListener('click', function () { copy(codeText(CODE[tab]().text), this); });
   $$('[data-copy]').forEach(function (b) { b.addEventListener('click', function () { copy($(b.getAttribute('data-copy')).textContent, b); }); });
@@ -1835,7 +2420,7 @@
     $('#perkPlaza').hidden = any;
     if (!quiz && fp.length) $('#perkLive span').textContent = '可用率与模型指纹随时可查';
     if (!live) $('#statUptime').parentNode.parentNode.hidden = true;  // 没数据时不显示可用率这一格，免得一个“—”
-
+    if (!reduce) requestAnimationFrame(revealVisibleOrPassed);
   }
   function heroStatus(d) {
     var st = liveStatus(d).filter(function (s) { return s.uptime != null; });
@@ -1910,38 +2495,44 @@
     var lastTs = Math.max.apply(null, st.map(function (s) { return s.last ? s.last.ts : 0; }).concat([0]));
     $('#statusAt').textContent = lastTs ? '更新于 ' + ago(lastTs) : '';
   }
-  // 检测数据空闲时先取：决定哪些说法显示（首屏徽章、可用率）；下面几块滚到附近再渲染
-  idle(function () {
-    loadOverview().then(function (d) { indexOverview(); applyDetection(d); heroStatus(d); if (galaxy) galaxy.refreshCard(); })
-      .catch(function () { applyDetection(null); });
-  });
+  // 检测数据空闲时先取：决定哪些说法显示（首屏徽章、可用率）；分站不请求主站专属 /iq 接口，避免 404
+  if (isSubsite) {
+    applyDetection(null);
+  } else {
+    idle(function () {
+      loadOverview().then(function (d) { indexOverview(); applyDetection(d); heroStatus(d); if (galaxy) galaxy.refreshCard(); })
+        .catch(function () { applyDetection(null); });
+    });
+  }
   /** 作品是按 1100×688 的窗口画的（和智商检测页一致），这里整体缩放到框的宽度，不会被裁掉头部 */
   function fitArt(box) {
     var f = $('iframe', box);
     if (f) f.style.transform = 'scale(' + (box.clientWidth / 1100).toFixed(4) + ')';
   }
-  onceVisible($('#iq'), function () {
-    loadOverview().then(function (d) { renderIQ(d); renderFp(d); }).catch(function () {});
-    (function renderDemoArt() {
-      var box = $('#artBox');
-      if (!box) return;
-      box.innerHTML =
-        '<svg viewBox="0 0 520 320" width="100%" height="100%" style="display:block;background:radial-gradient(circle at 50% 42%,rgba(125,164,255,.16),rgba(10,14,24,.94))" aria-label="Benchmark visual sample">' +
-        '<line x1="40" y1="256" x2="480" y2="256" stroke="rgba(255,255,255,.16)" stroke-width="2" stroke-dasharray="6 8"/>' +
-        '<g stroke="currentColor" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity=".88">' +
-        '<circle cx="185" cy="222" r="34" stroke="#7da4ff"/><circle cx="335" cy="222" r="34" stroke="#52e0c4"/>' +
-        '<path d="M185 222 L252 222 L305 162 L214 162 Z" stroke="#c9d6ff"/><path d="M305 162 L335 222 M305 162 L322 138 L348 138" stroke="#c9d6ff"/>' +
-        '<path d="M234 156 C220 112 246 78 274 88 C294 95 288 128 268 144 C256 154 244 160 234 156 Z" fill="rgba(245,248,255,.92)" stroke="none"/>' +
-        '<path d="M278 96 L332 108 C318 126 292 128 274 114 Z" fill="#f5a45b" stroke="none"/>' +
-        '<circle cx="266" cy="98" r="3" fill="#0b0e16" stroke="none"/>' +
-        '</g><text x="260" y="292" text-anchor="middle" fill="rgba(200,214,240,.65)" font-size="13" font-family="ui-monospace,monospace">Standalone SVG Sample · Live Benchmark at savorheart.com/iq</text></svg>';
-      var cap = $('#artCap');
-      if (cap) cap.textContent = '演示占位作品 · 线上站实时收录各前沿模型 HTML 绘图评测';
-    })();
-  }, '300px');
-  onceVisible($('#live'), function () {
-    loadOverview().then(renderStatus).catch(function () {});
-  }, '300px');
+  if (!isSubsite) {
+    onceVisible($('#iq'), function () {
+      loadOverview().then(function (d) { renderIQ(d); renderFp(d); }).catch(function () {});
+      (function renderDemoArt() {
+        var box = $('#artBox');
+        if (!box) return;
+        box.innerHTML =
+          '<svg viewBox="0 0 520 320" width="100%" height="100%" style="display:block;background:radial-gradient(circle at 50% 42%,rgba(125,164,255,.16),rgba(10,14,24,.94))" aria-label="Benchmark visual sample">' +
+          '<line x1="40" y1="256" x2="480" y2="256" stroke="rgba(255,255,255,.16)" stroke-width="2" stroke-dasharray="6 8"/>' +
+          '<g stroke="currentColor" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity=".88">' +
+          '<circle cx="185" cy="222" r="34" stroke="#7da4ff"/><circle cx="335" cy="222" r="34" stroke="#52e0c4"/>' +
+          '<path d="M185 222 L252 222 L305 162 L214 162 Z" stroke="#c9d6ff"/><path d="M305 162 L335 222 M305 162 L322 138 L348 138" stroke="#c9d6ff"/>' +
+          '<path d="M234 156 C220 112 246 78 274 88 C294 95 288 128 268 144 C256 154 244 160 234 156 Z" fill="rgba(245,248,255,.92)" stroke="none"/>' +
+          '<path d="M278 96 L332 108 C318 126 292 128 274 114 Z" fill="#f5a45b" stroke="none"/>' +
+          '<circle cx="266" cy="98" r="3" fill="#0b0e16" stroke="none"/>' +
+          '</g><text x="260" y="292" text-anchor="middle" fill="rgba(200,214,240,.65)" font-size="13" font-family="ui-monospace,monospace">Standalone SVG Sample · Live Benchmark at savorheart.com/iq</text></svg>';
+        var cap = $('#artCap');
+        if (cap) cap.textContent = '演示占位作品 · 线上站实时收录各前沿模型 HTML 绘图评测';
+      })();
+    }, '300px');
+    onceVisible($('#live'), function () {
+      loadOverview().then(renderStatus).catch(function () {});
+    }, '300px');
+  }
 
   /* 重试示意图：SVG 自带的动画，滚出视口就暂停 */
   var route = $('#route');

@@ -1,13 +1,7 @@
 /*!
  * SavorHeart API Flagship UI (https://www.savorheart.com)
  * Copyright (C) 2026 SavorHeart / Utham27
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU Affero General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * Original authorship & live reference: https://www.savorheart.com
+ * Licensed under GNU AGPL-3.0. See LICENSE and NOTICE for details.
  */
 /* 赏心 API 首页广义相对论写实黑洞渲染器 v9（吸积盘点燃显形 + 强开普勒剪切高速流动 + 相对论激波 + 3 主题实时换色 + 性能护航）
  * 特性：
@@ -44,6 +38,9 @@
     'uniform float uShockWave;',  // 0..1 穿过引力透镜弯折的盘面等离子激波
     'uniform float uStarVis;',    // 0..1 深空星海曝光度
     'uniform float uExplode;',    // 0..1 奇点大爆炸超新星冲击波（0=正常，>0 爆裂轰开黑暗）
+
+    // 盘面纹理每层最多缠多久就换新（单位同 uDiskPhase，约等于秒）。调大纹理拉得更细更长，但到 30 以上又会开始出网纹
+    '#define DISK_CYCLE 18.0',
 
     'float hash21(vec2 p) {',
     '  p = fract(p * vec2(123.34, 456.21));',
@@ -102,7 +99,43 @@
     '  }',
     '}',
 
-    'vec4 sampleDiskHit(vec3 hit, vec3 rayDir) {',
+    // 一层盘面纹理。ph 是这一层自己的「年龄」（0～DISK_CYCLE 循环），不是全局时间：
+    // 内圈转得比外圈快，纹理跟着转就会越缠越密；直接用全局时间的话，页面开一两分钟后每个像素里
+    // 就塞进好几圈纹理，整张盘变成网纹和马赛克（实测 phase 60 起明显，600 时全盘花掉）。
+    // 所以让纹理只缠 DISK_CYCLE 这么久就换一张新的，sampleDiskHit 里两层错开半个周期交叉淡入淡出。
+    // foot：这个像素在盘面上盖住多大一块（对数极坐标口径，由 main 用屏幕导数算出）；
+    // 一个像素盖住不止一格纹理时，那层纹理按 foot 淡成平均值，不留网格纹。
+    // 返回 (plasma, filament, hotspot, nFine)
+    'vec4 diskLayer(float ang, float r, float logR, float rNorm, float aaFine, float foot, float ph, float seed) {',
+    '  float spin = ph * (0.34 + 3.45 * pow(rNorm, -1.48));',
+    // wind：这一层已经缠了多紧（转角对 logR 的变化率）
+    '  float wind = ph * 2.408 * pow(rNorm, -2.48) * r;',
+    '  float pxFine = 1.0 - smoothstep(0.75, 1.70, foot * length(vec2(18.3, 1.273 * (1.28 * wind + 7.2))));',
+    '  float pxBroad = 1.0 - smoothstep(0.75, 1.70, foot * length(vec2(9.5, 0.637 * (wind + 4.6))));',
+    '  float pxArm = 1.0 - smoothstep(0.75, 1.70, foot * 0.637 * (ph * 3.074 / r + 3.4));',
+    '  float pxIn = 1.0 - smoothstep(0.75, 1.70, foot * 4.3);',
+
+    // 拖尾对数螺旋角（与 tangent = (z, 0, -x) 方向严格一致，内圈领先拉出锐利丝绸拖尾）
+    '  float nBroad = mix(0.5, polarStreak(ang + spin - 4.6 * logR, logR + ph * 0.11 + seed, 4.0, 9.5), pxBroad);',
+    '  float nFineRaw = polarStreak(ang + spin * 1.28 - 7.2 * logR + nBroad * 0.45, logR * 1.18 + ph * 0.22 + seed * 1.7, 8.0, 15.5);',
+    '  float nFine = mix(0.52, nFineRaw, (0.28 + 0.72 * aaFine) * pxFine);',
+
+    // 解析螺旋激波主臂 + 丝滑向心坠落波纹（无混叠颗粒）
+    '  float armWave = 0.5 + 0.5 * sin((ang + ph * (0.48 + 1.45 / rNorm) - 3.4 * logR) * 2.0 + nBroad * 3.0);',
+    '  float shockArm = mix(0.375, armWave * armWave, pxArm);',
+    '  float infallRaw = 0.5 + 0.5 * sin(logR * 13.5 + uDiskPhase * 4.0 + nBroad * 2.6);',
+    '  float infallWave = mix(0.55, infallRaw, (0.35 + 0.65 * aaFine) * pxIn);',
+
+    // 离散炽热等离子团块（Hotspots）与柔和暗磁隙（Dark Lanes）：既丝滑细腻又一眼看清高速飞掠！
+    '  float knot = smoothstep(0.54, 0.92, nBroad * 0.56 + nFine * 0.44);',
+    '  float hotspot = knot * knot * (0.55 + 0.45 * aaFine);',
+    '  float filament = pow(max(nBroad * 0.52 + nFine * 0.48, 0.0001), 1.48);',
+    '  float darkLanes = smoothstep(0.10, 0.88, 0.34 + 0.66 * infallWave * (0.42 + 0.58 * nBroad));',
+    '  float plasma = (0.16 + 1.52 * filament * (0.62 + 0.72 * shockArm)) * darkLanes + hotspot * (1.05 + uPulse * 1.10);',
+    '  return vec4(plasma, filament, hotspot, nFine);',
+    '}',
+
+    'vec4 sampleDiskHit(vec3 hit, vec3 rayDir, float foot) {',
     '  if (uDiskDensity <= 0.002) return vec4(0.0);',
     '  float r = length(hit.xz);',
     '  float sp = clamp(uDiskSpread, 0.0, 1.0);',
@@ -122,32 +155,27 @@
     // 强开普勒差分速旋（内圈 ISCO 转速约为外圈 6.5 倍，彻底打破刚体唱片感）
     '  float ang = atan(hit.z, hit.x);',
     '  float rNorm = clamp(r / 2.12, 1.0, 5.5);',
-    '  float kepOmega = 0.34 + 3.45 * pow(rNorm, -1.48);',
-    '  float spin = uDiskPhase * kepOmega;',
     '  float logR = log(max(r, 1.0));',
-
-    // 拖尾对数螺旋角（与 tangent = (z, 0, -x) 方向严格一致，内圈领先拉出锐利丝绸拖尾）
-    '  float shearBroad = ang + spin - 4.6 * logR;',
-    '  float shearFine  = ang + spin * 1.28 - 7.2 * logR;',
 
     // 掠射角自适应抗混叠滤波：引力透镜极度压缩的上下拱弧自动衰减高频噪点，保留电影级丝绸流光！
     '  float aaFine = smoothstep(0.04, 0.28, abs(rayDir.y)) * smoothstep(10.5, 3.0, r);',
-    '  float nBroad = polarStreak(shearBroad, logR + uDiskPhase * 0.11, 4.0, 9.5);',
-    '  float nFineRaw = polarStreak(shearFine + nBroad * 0.45, logR * 1.18 + uDiskPhase * 0.22, 8.0, 15.5);',
-    '  float nFine = mix(0.52, nFineRaw, 0.28 + 0.72 * aaFine);',
 
-    // 解析螺旋激波主臂 + 丝滑向心坠落波纹（无混叠颗粒）
-    '  float armWave = 0.5 + 0.5 * sin((ang + uDiskPhase * (0.48 + 1.45 / rNorm) - 3.4 * logR) * 2.0 + nBroad * 3.0);',
-    '  float shockArm = armWave * armWave;',
-    '  float infallRaw = 0.5 + 0.5 * sin(logR * 13.5 + uDiskPhase * 4.0 + nBroad * 2.6);',
-    '  float infallWave = mix(0.55, infallRaw, 0.35 + 0.65 * aaFine);',
-
-    // 离散炽热等离子团块（Hotspots）与柔和暗磁隙（Dark Lanes）：既丝滑细腻又一眼看清高速飞掠！
-    '  float knot = smoothstep(0.54, 0.92, nBroad * 0.56 + nFine * 0.44);',
-    '  float hotspot = knot * knot * (0.55 + 0.45 * aaFine);',
-    '  float filament = pow(max(nBroad * 0.52 + nFine * 0.48, 0.0001), 1.48);',
-    '  float darkLanes = smoothstep(0.10, 0.88, 0.34 + 0.66 * infallWave * (0.42 + 0.58 * nBroad));',
-    '  float plasma = (0.16 + 1.52 * filament * (0.62 + 0.72 * shockArm)) * darkLanes + hotspot * (1.05 + uPulse * 1.10);',
+    // 两层纹理错开半个周期循环重生（年龄为 0 和到期的那一刻权重正好是 0，看不到跳变）；
+    // +0.5：phase 为 0 时主层年龄正好是半个周期
+    '  float tA = uDiskPhase / DISK_CYCLE + 0.5;',
+    '  float cA = floor(tA);',
+    '  float fA = tA - cA;',
+    '  float tB = tA + 0.5;',
+    '  float cB = floor(tB);',
+    '  float fB = tB - cB;',
+    '  float wA = 1.0 - abs(fA * 2.0 - 1.0);',
+    '  vec4 layA = diskLayer(ang, r, logR, rNorm, aaFine, foot, fA * DISK_CYCLE, mod(cA, 8.0) * 3.37);',
+    '  vec4 layB = diskLayer(ang, r, logR, rNorm, aaFine, foot, fB * DISK_CYCLE, mod(cB, 8.0) * 3.37 + 1.61);',
+    '  vec4 lay = mix(layB, layA, wA);',
+    '  float plasma = lay.x;',
+    '  float filament = lay.y;',
+    '  float hotspot = lay.z;',
+    '  float nFine = lay.w;',
 
     // 相对论性内加速多普勒集束 + 炽热团块迎面爆闪（保持丰富色彩层次，不死白过曝）
     '  vec3 tangent = normalize(vec3(hit.z, 0.0, -hit.x));',
@@ -209,6 +237,16 @@
     '  vec2 rawUv = (gl_FragCoord.xy - uCenter * uRes) / max(baseSide, 1.0);',
     '  vec2 uv = rawUv / max(uScale, 0.15);',
 
+    // 羽化到完全透明的边角像素不必追光线：结果必然是全 0，省下的显卡时间拿去换清晰度
+    '  float vig = clamp(uVignette, 0.0, 1.0);',
+    '  vec2 normEdge = abs((gl_FragCoord.xy / uRes) * 2.0 - 1.0);',
+    '  float boxFade = smoothstep(1.0, 0.72, max(normEdge.x, normEdge.y));',
+    '  float vignette = mix(1.0, smoothstep(0.66, 0.34, length(uv * vec2(0.72, 1.04))) * boxFade, vig);',
+    '  if (vignette <= 0.0 && uExplode <= 0.001) {',
+    '    gl_FragColor = vec4(0.0);',
+    '    return;',
+    '  }',
+
     '  float camDist = 24.0;',
     '  float ct = cos(uTilt), st = sin(uTilt);',
     '  float cy = cos(uYaw), sy = sin(uYaw);',
@@ -247,7 +285,9 @@
     '      captured = 1.0;',
     '      break;',
     '    }',
-    '    if (r > 30.0 && dot(pos, vel) > 0.0) break;',
+    // 盘面最外到 r≈11：已经飞到 13 以外并且在远离的光线不会再碰到任何东西，提前收工
+    // （原来要一直追到 r>30，白跑 6 步左右；剩下那点偏折不到星空的一格）
+    '    if (r > 13.0 && dot(pos, vel) > 0.0) break;',
 
     '    float dt = r > 11.5 ? clamp(r * 0.21, 0.90, 3.0) : (r < 4.5 ? clamp(r * 0.092, 0.062, 0.38) : clamp(r * 0.135, 0.12, 0.68));',
     '    if (r < 4.0 && abs(pos.y) < 0.30) dt = min(dt, clamp(abs(pos.y) * 0.48 + 0.065, 0.065, 0.20));',
@@ -280,10 +320,17 @@
     '  }',
     '  }',
 
+    // 像素在盘面上的落点跨度（必须在循环和分支外面求屏幕导数）
+    '  float foot1 = 0.0, foot2 = 0.0;',
+    '#ifdef SH_DERIV',
+    '  foot1 = (fwidth(hit1.x) + fwidth(hit1.z)) / max(length(hit1.xz), 1.0);',
+    '  foot2 = (fwidth(hit2.x) + fwidth(hit2.z)) / max(length(hit2.xz), 1.0);',
+    '#endif',
+
     '  if (hits > 0 && uDiskDensity > 0.002) {',
     '    for (int h = 0; h < 2; h++) {',
     '      if (h >= hits || transmit < 0.02) break;',
-    '      vec4 ds = sampleDiskHit(h == 0 ? hit1 : hit2, h == 0 ? dir1 : dir2);',
+    '      vec4 ds = sampleDiskHit(h == 0 ? hit1 : hit2, h == 0 ? dir1 : dir2, h == 0 ? foot1 : foot2);',
     '      if (ds.a > 0.001) {',
     '        accumCol += transmit * ds.rgb;',
     '        transmit *= (1.0 - ds.a * 0.62);',
@@ -309,20 +356,15 @@
 
     '  accumCol += spectrum(0.46, 0.0, 0.0) * coronaGlow * 0.84 * ringPower;',
 
-    // 星空曝光度 uStarVis 与渐进羽化 uVignette（0=全屏满幅无黑边，1=右侧柔和羽化）
+    // 星空曝光度 uStarVis 与渐进羽化 uVignette（0=全屏满幅无黑边，1=右侧柔和羽化；日间在深空观测视口框内同样保留细腻星空）
     '  float edgeDist = length(uv * vec2(0.84, 1.0));',
-    '  float vig = clamp(uVignette, 0.0, 1.0);',
-    '  float fieldFade = mix(1.0, smoothstep(0.60, 0.20, edgeDist), vig) * clamp(uStarVis, 0.0, 1.0);',
-    '  if (captured < 0.5 && (uDark > 0.5 || vig < 0.99) && fieldFade > 0.01) {',
+    '  float fieldFade = mix(1.0, smoothstep(0.62, 0.18, edgeDist), vig) * clamp(uStarVis, 0.0, 1.0) * (uDark > 0.5 ? 1.0 : 0.82);',
+    '  if (captured < 0.5 && fieldFade > 0.01) {',
     '    accumCol += starfield(vel, fieldFade);',
     '  }',
 
     '  vec3 tone = pow(max(aces(accumCol), vec3(0.0)), vec3(0.90));',
     '  float lum = max(tone.r, max(tone.g, tone.b));',
-
-    '  vec2 normEdge = abs((gl_FragCoord.xy / uRes) * 2.0 - 1.0);',
-    '  float boxFade = smoothstep(1.0, 0.72, max(normEdge.x, normEdge.y));',
-    '  float vignette = mix(1.0, smoothstep(0.66, 0.34, length(uv * vec2(0.72, 1.04))) * boxFade, vig);',
 
     '  float alpha;',
     '  vec3 outCol;',
@@ -365,12 +407,10 @@
     '    alpha = max(horizonAlpha, clamp(pow(max(lum, 0.0001), 0.62) * 1.24, 0.0, 1.0)) * vignette;',
     '    outCol = tone;',
     '  } else {',
-    '    float diskMask = clamp(captured * 0.98 + pow(max(lum, 0.0001), 0.56) * 1.24, 0.0, 1.0);',
-    '    float deepHalo = smoothstep(0.36, 0.14, edgeDist) * 0.88;',
-    '    alpha = max(diskMask, deepHalo) * vignette;',
-    '    vec3 deepSpace = uPalette > 1.5 ? vec3(0.08, 0.05, 0.04) : (uPalette > 0.5 ? vec3(0.05, 0.06, 0.14) : vec3(0.05, 0.07, 0.13));',
-    '    outCol = mix(deepSpace, tone, clamp(lum * 1.38 + (1.0 - captured) * 0.22, 0.0, 1.0));',
-    '    if (captured > 0.5) outCol = mix(vec3(0.01, 0.01, 0.015), tone, clamp(lum * 1.85, 0.0, 1.0));',
+    // 日间模式也承载于深空观测圆角视口框内，采用与夜间同等通透的光学合成，彻底告别「白纸糊黑墨」
+    '    float horizonAlpha = captured * mix(clamp(ringPower * 1.4, 0.0, 0.99), 0.99, vig);',
+    '    alpha = max(horizonAlpha, clamp(pow(max(lum, 0.0001), 0.62) * 1.26, 0.0, 1.0)) * vignette;',
+    '    outCol = tone;',
     '  }',
 
     '  gl_FragColor = vec4(outCol * alpha, alpha);',
@@ -388,11 +428,20 @@
     return sh;
   }
 
-  function createBlackHoleRenderer(canvas, maxRes) {
-    var baseCap = maxRes || 700;
+  // maxRes：画面长边最多多少像素（开屏动画用）。
+  // opts.pixels：改成按「总像素数」封顶（首屏常驻黑洞用）。显卡耗时只跟总像素数成正比，
+  //   按长边封顶的话，宽扁的画布像素很少却被白白压糊（实测 1045×468 的画布只画 700×313 再放大 2.6 倍）。
+  // opts.minPixels：自动降档的下限。
+  function createBlackHoleRenderer(canvas, maxRes, opts) {
+    var usePixels = !!(opts && opts.pixels);
+    var baseCap = usePixels ? opts.pixels : (maxRes || 700);
     var activeCap = baseCap;
-    var minCap = Math.min(baseCap, 460);
+    var minCap = usePixels ? Math.min(baseCap, opts.minPixels || 162000) : Math.min(baseCap, 460);
+    // 每降一档显卡负担都减到 0.72 倍左右：长边 ×0.85，或者总像素 ×0.72
+    var stepDown = usePixels ? 0.72 : 0.85;
     var slowCount = 0, lastCssW = 0, lastCssH = 0;
+    var fastRun = 0, upNeed = 600, triedUp = false;
+    var firstReportAt = 0;
     var gl = null;
     try {
       gl = canvas.getContext('webgl', { alpha: true, antialias: false, depth: false, stencil: false, premultipliedAlpha: true, powerPreference: 'high-performance' })
@@ -401,7 +450,14 @@
 
     if (gl) {
       var vs = compile(gl, gl.VERTEX_SHADER, VERT_SRC);
-      var fs = compile(gl, gl.FRAGMENT_SHADER, FRAG_SRC);
+      // 屏幕导数扩展（几乎所有设备都有）：用来判断像素够不够画细纹理；没有或编译不过就退回不带它的版本
+      var fs = null;
+      try {
+        if (gl.getExtension('OES_standard_derivatives')) {
+          fs = compile(gl, gl.FRAGMENT_SHADER, '#extension GL_OES_standard_derivatives : enable\n#define SH_DERIV 1\n' + FRAG_SRC);
+        }
+      } catch (_) { fs = null; }
+      if (!fs) fs = compile(gl, gl.FRAGMENT_SHADER, FRAG_SRC);
       if (vs && fs) {
         var prog = gl.createProgram();
         gl.attachShader(prog, vs);
@@ -433,7 +489,9 @@
           function applySize(cssW, cssH) {
             lastCssW = cssW; lastCssH = cssH;
             var dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-            var scale = Math.min(1, activeCap / Math.max(1, Math.max(cssW, cssH) * dpr));
+            var scale = usePixels
+              ? Math.min(1, Math.sqrt(activeCap / Math.max(1, cssW * dpr * cssH * dpr)))
+              : Math.min(1, activeCap / Math.max(1, Math.max(cssW, cssH) * dpr));
             var rw = Math.max(2, Math.round(cssW * dpr * scale));
             var rh = Math.max(2, Math.round(cssH * dpr * scale));
             if (canvas.width !== rw || canvas.height !== rh) {
@@ -445,16 +503,31 @@
           return {
             mode: 'webgl',
             isLowPerf: function () { return activeCap < baseCap; },
+            // ms：黑洞画完之后到下一帧的间隔，按 60Hz 口径（调用方用 requestAnimationFrame 的时间戳算）。
+            // 别传 render() 的 JS 耗时：WebGL 绘制是异步的，那个数只有零点几毫秒，永远到不了阈值。
             reportFrameMs: function (ms) {
-              if (ms > 22 && activeCap > minCap) {
-                slowCount++;
-                if (slowCount >= 10) {
-                  activeCap = Math.max(minCap, Math.round(activeCap * 0.85));
+              // 页面刚打开的头 3 秒不算：这时候卡多半是在加载图片、排版，不是显卡画不动
+              var nowMs = Date.now();
+              if (!firstReportAt) firstReportAt = nowMs;
+              if (nowMs - firstReportAt < 3000) return;
+              if (ms > 22) {
+                fastRun = 0;
+                if (activeCap > minCap && ++slowCount >= 10) {
+                  activeCap = Math.max(minCap, Math.round(activeCap * stepDown));
                   slowCount = 0;
+                  // 升回去之后又卡了：下次多等一倍时间再试，免得来回抖
+                  if (triedUp) { upNeed = Math.min(upNeed * 2, 9600); triedUp = false; }
                   if (lastCssW && lastCssH) applySize(lastCssW, lastCssH);
                 }
-              } else if (slowCount > 0) {
-                slowCount--;
+              } else {
+                if (slowCount > 0) slowCount--;
+                // 降过档之后连续流畅了很久（多半只是滚动或别的东西卡了一下）：升回一档试试
+                if (activeCap < baseCap && ++fastRun >= upNeed) {
+                  fastRun = 0;
+                  triedUp = true;
+                  activeCap = Math.min(baseCap, Math.round(activeCap / stepDown));
+                  if (lastCssW && lastCssH) applySize(lastCssW, lastCssH);
+                }
               }
             },
             resize: applySize,

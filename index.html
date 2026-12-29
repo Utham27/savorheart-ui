@@ -10,13 +10,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>赏心 API · SavorHeart Flagship UI</title>
-<meta name="description" content="SavorHeart API Flagship Homepage UI — Real-time WebGL1 General-Relativistic Schwarzschild Black Hole, Orbital Provider Galaxy, and 6-Theme Design System (AGPL-3.0).">
-<meta name="theme-color" content="#090b10">
+<meta name="description" content="SavorHeart API Flagship Homepage UI — Real-time WebGL1 General-Relativistic Schwarzschild Black Hole, Orbital Provider Galaxy, 10-Theme Design System & Exotic-Device Adaptation (AGPL-3.0).">
+<meta name="theme-color" content="#08080e">
 <link rel="icon" href="./brand/logo.png">
 <link rel="preload" as="script" fetchpriority="high" href="./brand/blackhole.js">
 <link rel="preload" as="script" fetchpriority="high" href="./brand/home.js">
-<script src="./brand/theme.js"></script>
-<script src="./brand/intro-boot.js"></script>
+<script src="./brand/theme.js" data-home></script>
 <link rel="stylesheet" href="./brand/tokens.css">
 <link rel="stylesheet" href="./brand/home.css">
 <link rel="stylesheet" href="./brand/home-canvas.css">
@@ -39,13 +38,15 @@
       <a href="https://www.savorheart.com" target="_blank" rel="noopener">官方网站 ↗</a>
     </nav>
     <div class="nav-act">
+      <sh-ccy></sh-ccy>
       <div id="themeSwitch" role="group" aria-label="主题"></div>
       <span class="nav-auth">
         <a class="btn ghost sm hide-sm" href="https://github.com/Utham27/savorheart-ui" target="_blank" rel="noopener">GitHub</a>
         <a class="btn primary sm" href="https://www.savorheart.com" target="_blank" rel="noopener">访问线上站</a>
       </span>
       <button class="nav-menu" id="navMenu" type="button" aria-expanded="false" aria-controls="mnav" aria-label="打开菜单">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <svg class="ic-open" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <svg class="ic-close" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6l-12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
       </button>
     </div>
   </div>
@@ -57,6 +58,7 @@
       <a href="#docs">接入示例</a>
       <a href="#live">容灾观测</a>
       <a href="https://www.savorheart.com" target="_blank" rel="noopener">官方网站 ↗</a>
+      <div class="mnav-ccy"><span>计价单位</span><sh-ccy data-seg></sh-ccy></div>
       <div class="mnav-theme"><span>外观</span><div id="themeSwitchM" role="group" aria-label="主题"></div></div>
       <div class="mnav-act">
         <a class="btn ghost" href="https://github.com/Utham27/savorheart-ui" target="_blank" rel="noopener">GitHub</a>
@@ -85,7 +87,7 @@
       <div class="hero-copy" id="heroCopy">
         <div class="hero-pills">
           <a class="cv-pill" href="#canvas"><span class="cv-new">NEW</span><span class="cv-pill-text"><em>无限画布</em><span class="pill-x">上线</span><span class="long">：图片、视频、音频，一张画布串起来</span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
-          <a class="cv-pill ck-pill" href="https://github.com/Utham27/savorheart-ui" target="_blank" rel="noopener"><span class="cv-new">AGPL</span><span class="cv-pill-text"><em>开源旗舰 UI</em><span class="long">：WebGL 写实黑洞引擎 · 6 套多主题</span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+          <a class="cv-pill ck-pill" href="https://github.com/Utham27/savorheart-ui" target="_blank" rel="noopener"><span class="cv-new">AGPL</span><span class="cv-pill-text"><em>开源旗舰 UI</em><span class="long">：WebGL 写实黑洞引擎 · 10 套多主题</span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
         </div>
         <h1 class="hero-title"><span class="hl-line">让所有顶尖的心智，</span><span class="hl-line"><strong>安静透明为你所用。</strong></span></h1>
         <p class="lead">一把标准密钥，直连 OpenAI、Claude、Gemini、DeepSeek 等前沿模型。基础价锚定官方，每 5 分钟公开实测推理与延迟。</p>
@@ -96,7 +98,7 @@
         <ul class="hero-trust">
           <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg><span>OpenAI / Anthropic 原生协议</span></li>
           <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 10V3L4 14h7v7l9-11h-7z"/></svg><span>纯 WebGL1 零依赖黑洞渲染</span></li>
-          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg><span>6 套主题实时换色 · AGPL-3.0</span></li>
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg><span>10 套主题实时换色 · 全终端零溢出 · AGPL-3.0</span></li>
         </ul>
       </div>
 
@@ -336,7 +338,7 @@
     <div class="wrap">
       <ul class="perks reveal">
         <li><b>零依赖渲染</b><span>原生 WebGL1 GLSL 黑洞引擎，无任何第三方框架</span></li>
-        <li><b>6 套多主题</b><span>澄明 / Gemini 彩 / Claude 橙 × 日夜无缝切换</span></li>
+        <li><b>10 套多主题</b><span>澄明 / Gemini / Claude / 翡翠 / 深海 × 日夜无缝切换</span></li>
         <li><b>满帧护航</b><span>190 粒子 4 桶合批超新星爆发，核显 85+ FPS</span></li>
         <li id="perkLive" hidden><b>AGPL-3.0</b><span>原创先在声明 · 衍生站点须遵循强传染开源条款</span></li>
         <li id="perkPlaza"><b>AGPL-3.0</b><span>原创先在声明 · 衍生站点须遵循强传染开源条款</span></li>
@@ -362,7 +364,7 @@
     <div class="foot-col">
       <h4>开源模块</h4>
       <a href="./brand/blackhole.js">WebGL 黑洞引擎</a>
-      <a href="./brand/tokens.css">6 套 Design Tokens</a>
+      <a href="./brand/tokens.css">10 套 Design Tokens</a>
       <a href="./brand/home.js">星系轨道与爆炸特效</a>
       <a href="./LICENSE">GNU AGPL-3.0 协议</a>
     </div>
@@ -371,6 +373,8 @@
       <a href="?palette=default&amp;mode=dark">澄明 · 月曜冰蓝</a>
       <a href="?palette=claude&amp;mode=dark">Claude · 炽金琥珀</a>
       <a href="?palette=gemini&amp;mode=dark">Gemini · 星彩极光</a>
+      <a href="?palette=emerald&amp;mode=dark">翡翠 · 森境流光</a>
+      <a href="?palette=ocean&amp;mode=dark">深海 · 静谧蔚蓝</a>
       <a href="?intro=1">超新星开场动画</a>
     </div>
     <div class="foot-col">
